@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import ProductBuy from "@/components/ProductBuy";
@@ -62,9 +62,17 @@ describe("product information", () => {
     expect(dot).toHaveStyle({ background: product.dot });
   });
 
-  it("shows the description", () => {
+  it("shows the short description right under the price", () => {
     setup();
-    expect(screen.getByText(product.description)).toBeInTheDocument();
+    const short = screen.getByText(product.short);
+    const priceRow = screen.getByText(money(priceOf(product.slug))).closest("div")!.parentElement!;
+    expect(priceRow.nextElementSibling).toBe(short);
+  });
+
+  it("shows the full description inside the open Details panel", () => {
+    setup();
+    const panel = screen.getByRole("region", { name: /Details/ });
+    expect(within(panel).getByText(product.description)).toBeInTheDocument();
   });
 
   it("shows the shipping and returns note", () => {
@@ -213,7 +221,7 @@ describe("details accordion", () => {
 
   it("shows the open section's body and hides the others", async () => {
     const { user } = setup();
-    expect(screen.getByText(new RegExp(notes.fabric.replace(/[[\]]/g, "\\$&")))).toBeInTheDocument();
+    expect(screen.getByText(product.description)).toBeInTheDocument();
     expect(screen.queryByText(notes.sizeGuide)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Size and fit/ }));
     expect(screen.getByText(notes.sizeGuide)).toBeInTheDocument();
@@ -225,8 +233,8 @@ describe("details accordion", () => {
     expect(screen.getByText(notes.delivery)).toBeInTheDocument();
   });
 
-  it("names the product and fleece in the details body", () => {
-    setup();
+  it("falls back to naming the product and fleece when there is no description", () => {
+    setup({ ...product, description: "" });
     const body = screen.getByText(new RegExp(`${product.name} in ${product.fleece.toLowerCase()} fleece`));
     expect(body).toBeInTheDocument();
   });

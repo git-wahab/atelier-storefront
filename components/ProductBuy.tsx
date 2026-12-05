@@ -34,7 +34,8 @@ export default function ProductBuy({ product }: { product: Product }) {
   const priceCurrency = product.currency || undefined;
 
   const sections: { title: string; body: string; chart?: boolean }[] = [
-    { title: "Details", body: `${product.name}${product.fleece ? ` in ${product.fleece.toLowerCase()} fleece` : ""}, with the embroidery running from shoulder to cuff on both sleeves.${notes.fabric ? ` ${notes.fabric}` : ""}` },
+    // The admin's full description; a product without one keeps the generated sentence.
+    { title: "Details", body: product.description || `${product.name}${product.fleece ? ` in ${product.fleece.toLowerCase()} fleece` : ""}, with the embroidery running from shoulder to cuff on both sleeves.${notes.fabric ? ` ${notes.fabric}` : ""}` },
     { title: "Size and fit", body: notes.sizeGuide, chart: true },
     { title: "Delivery and returns", body: notes.delivery },
     // A panel with nothing to open onto is left out; the size chart always has something.
@@ -93,7 +94,7 @@ export default function ProductBuy({ product }: { product: Product }) {
         </div>
       </div>
 
-      <p className="copy">{product.description}</p>
+      {product.short && <p className="copy">{product.short}</p>}
 
       <fieldset className="m-0 flex flex-col gap-3.5 border-0 p-0">
         <div className="flex items-baseline justify-between">
