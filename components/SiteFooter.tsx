@@ -2,6 +2,7 @@ import Link from "next/link";
 import { brandName } from "@/lib/config";
 import { getShopCopy, listProducts } from "@/lib/catalogue";
 import LogoMark from "./LogoMark";
+import PolicyLink from "./PolicyDialog";
 
 /**
  * Lists every published product, from the same source as the pages.
@@ -52,7 +53,11 @@ export default async function SiteFooter() {
       </div>
       <div className="gut flex flex-wrap justify-between gap-3 border-t border-bone/15 pb-8 pt-6 text-xs text-dark-dim">
         <span>© {new Date().getFullYear()} {brandName}. All rights reserved.</span>
-        <span>[PRIVACY] · [TERMS]</span>
+        <span className="flex gap-2">
+          <PolicyLink policy="privacy" className="transition-colors hover:text-bone">Privacy</PolicyLink>
+          <span aria-hidden>·</span>
+          <PolicyLink policy="terms" className="transition-colors hover:text-bone">Terms</PolicyLink>
+        </span>
       </div>
     </footer>
   );

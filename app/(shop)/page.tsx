@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { hasHoodie, listFaqs, listProducts, ratioOf } from "@/lib/catalogue";
+import { findProduct, hasHoodie, listFaqs, listProducts } from "@/lib/catalogue";
 import Photo from "@/components/Photo";
+import CollectionLink from "@/components/CollectionLink";
 import Heading from "@/components/Heading";
 import FactsStrip from "@/components/FactsStrip";
 import CollectionSection from "@/components/home/CollectionSection";
@@ -36,42 +37,29 @@ export default async function Home() {
     listProducts().then((all) => all.filter(hasHoodie)),
     listFaqs(),
   ]);
-  // TODO: the hero is laid out for exactly two designs. See "The two-product
-  // assumptions break" in the admin panel spec — it must go before the admin
-  // makes adding a third product a one-minute job.
-  const [first, second] = cards;
-
+  // The list API's cards carry no pair artwork, which the collection shows on
+  // hover; it is read from each product's detail. A failed read only means
+  // that card keeps its photograph on hover.
+  const pairs = await Promise.all(
+    cards.map((c) => findProduct(c.slug).then((p) => p?.pair ?? null, () => null)),
+  );
   return (
     <>
       {/* HERO */}
-      <section className="gut flex flex-wrap items-end gap-x-16 gap-y-14 pb-[clamp(56px,7vw,110px)] pt-[clamp(48px,6vw,96px)]">
-        <div className="flex max-w-[560px] flex-[1_1_380px] flex-col gap-8 pb-3">
-          <span className="cap">Embroidered hoodies · Two designs</span>
-          <h1 className="display text-[clamp(48px,6.9vw,108px)] leading-[0.92]">
-            The design is the <em>garment.</em>
-          </h1>
-          <p className="copy max-w-[440px]">
-            Most hoodies are plain. These carry a full embroidered scene from shoulder to cuff on both
-            sleeves, so the artwork is what you notice first.
-          </p>
-          <div className="flex flex-wrap gap-3.5">
-            <Link className="btn-ink" href="#collection">Shop the collection</Link>
-            <Link className="btn-out" href="#artwork">See the artwork</Link>
-          </div>
-        </div>
-        <div className="flex min-w-0 flex-[1.5_1_520px] items-start gap-5">
-          {first && (
-            <Link href={`/products/${first.slug}`} className="hoverable flex min-w-0 flex-[1.5_1_0] flex-col gap-3.5 text-inherit no-underline">
-              <Photo className="plate-in" src={first.hoodie.src} alt={first.hoodie.alt} ratio={ratioOf(first.hoodie, "843/1264")} position="50% 50%" priority sizes="(max-width: 860px) 60vw, 35vw" />
-              <div className="flex flex-wrap justify-between gap-x-3 gap-y-1"><span className="cap text-ink">{first.name}</span><span className="cap">{first.fleece}</span></div>
-            </Link>
-          )}
-          {second && (
-            <Link href={`/products/${second.slug}`} className="hoverable flex min-w-0 flex-[1_1_0] flex-col gap-3.5 text-inherit no-underline md:mt-[120px]">
-              <Photo className="plate-in" src={second.hoodie.src} alt={second.hoodie.alt} ratio={ratioOf(second.hoodie, "912/1172")} position="50% 50%" priority sizes="(max-width: 860px) 40vw, 25vw" />
-              <div className="flex flex-wrap justify-between gap-x-3 gap-y-1"><span className="cap text-ink">{second.name}</span><span className="cap">{second.fleece}</span></div>
-            </Link>
-          )}
+      <section className="mb-[clamp(56px,7vw,110px)]">
+        <div className="relative">
+          <Photo
+            className="plate-in"
+            src="/images/hero-collection.jpg"
+            alt="Four models in black and ivory hoodies with embroidered crane and lavender sleeves, seated and standing on concrete steps"
+            ratio="16/9"
+            position="50% 50%"
+            priority
+            sizes="100vw"
+          />
+          <CollectionLink className="btn-bone absolute bottom-[clamp(20px,4vw,56px)] left-1/2 -translate-x-1/2">
+            Shop the collection
+          </CollectionLink>
         </div>
       </section>
 
@@ -88,7 +76,7 @@ export default async function Home() {
       </section>
 
       {/* COLLECTION */}
-      <CollectionSection products={cards} />
+      <CollectionSection products={cards.map((c, i) => ({ ...c, pair: pairs[i] }))} />
 
       {/* ARTWORK — kept in components/home/ArtworkSection.tsx, not shown here */}
 

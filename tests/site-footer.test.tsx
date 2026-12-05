@@ -41,9 +41,12 @@ describe("SiteFooter", () => {
     ).toBeInTheDocument();
   });
 
-  it("leaves the legal links as placeholders", async () => {
+  it("offers the privacy policy and the terms as dialog buttons", async () => {
     render(await SiteFooter());
-    expect(screen.getByText("[PRIVACY] · [TERMS]")).toBeInTheDocument();
+    for (const name of ["Privacy", "Terms"]) {
+      expect(screen.getByRole("button", { name })).toHaveAttribute("aria-haspopup", "dialog");
+    }
+    expect(screen.queryByText(/\[PRIVACY\]|\[TERMS\]/)).not.toBeInTheDocument();
   });
 
   it("uses the bone wordmark against the ink band", async () => {

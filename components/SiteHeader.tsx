@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCart } from "@/lib/cart";
 import { useShopCopy } from "@/lib/shop-copy-context";
 import { joinCopy } from "@/lib/shop-copy";
+import CollectionLink from "./CollectionLink";
 import LogoMark from "./LogoMark";
 
 export default function SiteHeader() {
@@ -16,7 +17,7 @@ export default function SiteHeader() {
       </div>
       <header className="gut flex items-center justify-between gap-5 border-b border-line py-[22px]">
         <nav aria-label="Main" className="hidden flex-1 items-center gap-8 md:flex">
-          <Link className="nav" href="/#collection">Collection</Link>
+          <CollectionLink className="nav">Collection</CollectionLink>
         </nav>
         <Link href="/" aria-label="Home" className="flex-none no-underline">
           <LogoMark />
