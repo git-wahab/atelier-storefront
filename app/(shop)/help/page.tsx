@@ -1,25 +1,28 @@
 import type { Metadata } from "next";
-import { faqs } from "@/lib/faq";
-import { contact } from "@/lib/config";
+import { getShopCopy, listFaqs } from "@/lib/catalogue";
 import Heading from "@/components/Heading";
 import FaqList from "@/components/FaqList";
 import ContactForm from "@/components/ContactForm";
 
 export const metadata: Metadata = { title: "Help and Contact · Embroidered Hoodies" };
 
-export default function HelpPage() {
+export default async function HelpPage() {
+  const [{ contact }, faqs] = await Promise.all([getShopCopy(), listFaqs()]);
   return (
     <>
       <section className="gut flex max-w-[900px] flex-col gap-6 pb-[clamp(56px,7vw,100px)] pt-[clamp(40px,5vw,72px)]">
         <span className="cap">Help</span>
-        <h1 className="display text-[clamp(56px,8vw,120px)] leading-[0.94]">
+        <h1 className="display text-[clamp(46px,6.4vw,96px)] leading-[0.94]">
           How can we <em>help?</em>
         </h1>
         <p className="copy max-w-[520px]">
-          Short answers below. If yours is not there, write to us and a person will reply. {contact.responseTime}
+          Short answers below. If yours is not there, write to us and a person will reply.
+          {contact.responseTime && ` ${contact.responseTime}`}
         </p>
       </section>
 
+      {/* Left out when the admin has no active questions, rather than shown as a bare heading. */}
+      {faqs.length > 0 && (
       <section id="questions" className="gut scroll-mt-6 pb-[clamp(72px,9vw,140px)]">
         <div className="flex flex-wrap items-start gap-x-16 gap-y-10 border-t border-line pt-10">
           <Heading className="max-w-[380px] flex-[1_1_280px]" cap="Questions" lead="The short" tail="answers." size="side" />
@@ -28,6 +31,7 @@ export default function HelpPage() {
           </div>
         </div>
       </section>
+      )}
 
       <section id="contact" className="scroll-mt-6 border-y border-line bg-paper">
         <div className="gut flex flex-wrap items-start gap-x-20 gap-y-14 py-[clamp(72px,9vw,140px)]">
@@ -39,7 +43,10 @@ export default function HelpPage() {
                 ["Email", contact.email],
                 ["Instagram", contact.instagram],
                 ["Hours", contact.hours],
-              ].map(([k, v]) => (
+              ]
+                // A detail the admin has not filled in is left out, not shown blank.
+                .filter(([, v]) => v)
+                .map(([k, v]) => (
                 <div key={k} className="flex flex-col gap-1.5 border-t border-line pt-4">
                   <span className="cap">{k}</span>
                   <span className="select-all text-base">{v}</span>

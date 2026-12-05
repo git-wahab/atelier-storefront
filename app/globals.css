@@ -26,10 +26,12 @@
     padding-right: clamp(20px, 5vw, 72px);
   }
   .display {
-    @apply m-0 font-serif font-normal tracking-[-0.01em];
+    @apply m-0 font-display font-normal tracking-[-0.01em];
     text-wrap: balance;
   }
   .display em {
+    /* Cormorant Garamond carries a true italic, so the accent is the italic cut
+       and bronze together. */
     @apply italic text-bronze;
   }
   .cap {
@@ -40,11 +42,11 @@
   }
   .h-section {
     @apply display leading-[0.98];
-    font-size: clamp(44px, 5.6vw, 84px);
+    font-size: clamp(36px, 4.5vw, 68px);
   }
   .h-side {
     @apply display leading-none;
-    font-size: clamp(40px, 4.6vw, 68px);
+    font-size: clamp(32px, 3.7vw, 54px);
   }
 
   .btn {
@@ -124,4 +126,274 @@
   html { scroll-behavior: auto; }
   .rise, .plate-in, .drift { animation: none !important; }
   .frame img { transition: none; }
+}
+
+/* ------------------------------------------------------------------------
+   Checkout skin — the values /checkout is written in.
+
+   A deliberate departure from the theme above. It was asked for: the
+   checkout replicates Shopify's own checkout, so it carries Shopify's
+   values rather than the shop's — system sans, a tinted summary panel
+   bleeding to the page edge, 5px radii, floating labels, and a blue focus
+   ring in place of the bronze one.
+
+   `.checkout-skin` carries the tokens and is set once, on the checkout
+   layout. The `sc-*` classes read those tokens, so they render as intended
+   only inside it. They sit in `@layer components` with the shop's own
+   shared classes, so a Tailwind utility still overrides them.
+
+   One consequence to know about: `OrderConfirmation` is shared and renders
+   inside this skin, which changes what it inherits — its typeface and its
+   text colour. Both are put back where it is rendered, in CheckoutView.
+   ------------------------------------------------------------------------ */
+
+@layer components {
+  .checkout-skin {
+    --sc-page: #ffffff;
+    --sc-panel: #fafafa;
+    --sc-line: #e1e1e1;
+    --sc-border: #d9d9d9;
+    --sc-text: #333333;
+    --sc-muted: #737373;
+    --sc-accent: #1878b9;
+    --sc-accent-soft: #f4f9fc;
+    --sc-error: #e22120;
+    /* Darker than --sc-error: this one is only ever set on --sc-error-bg,
+       where the lighter red does not carry. */
+    --sc-error-text: #8e1f1f;
+    --sc-error-bg: #fff4f4;
+    --sc-ok: #108043;
+    --sc-radius: 5px;
+
+    background: var(--sc-page);
+    color: var(--sc-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Shopify's blue focus ring, in place of the shop's bronze outline. */
+  .checkout-skin :focus-visible {
+    outline: 2px solid var(--sc-accent);
+    outline-offset: 1px;
+  }
+
+  /* Not the shop's buttons: `OrderConfirmation` brings `btn-ink` in with it. */
+  .checkout-skin a:not([class*="btn"]),
+  .sc-link {
+    color: var(--sc-accent);
+    text-decoration: none;
+  }
+  .checkout-skin a:not([class*="btn"]):hover {
+    text-decoration: underline;
+  }
+
+  /* The two columns, with the summary's tint running to the right page edge.
+     The container is centred, so a split at 50% of the viewport is also the
+     boundary between the two equal columns.
+
+     1024px is Tailwind's `lg`, which is what the markup switches on. The two
+     must agree, or there is a band where the page is two columns but the
+     summary is still the collapsed strip. */
+  .sc-split {
+    position: relative;
+  }
+  @media (min-width: 1024px) {
+    .sc-split {
+      background: linear-gradient(
+        to right,
+        var(--sc-page) 0 50%,
+        var(--sc-panel) 50% 100%
+      );
+    }
+    .sc-split::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 1px;
+      background: var(--sc-line);
+    }
+  }
+
+  .sc-grid {
+    position: relative;
+    margin: 0 auto;
+    display: grid;
+    max-width: 1120px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The summary is first in the markup so that it sits above the form on a
+     phone, the way Shopify's collapsed bar does; on a wide screen it is
+     placed into the second column instead of being written twice. */
+  @media (min-width: 1024px) {
+    .sc-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .sc-main {
+      grid-area: 1 / 1;
+    }
+    .sc-aside {
+      grid-area: 1 / 2;
+    }
+  }
+
+  /* One label-and-figure line of the summary, in the skin's own colours.
+     The row itself is the shared `SummaryRow`. */
+  .sc-sum > span:first-child {
+    color: var(--sc-muted);
+  }
+  .sc-sum > span:last-child {
+    color: var(--sc-text);
+  }
+
+  /* A field whose label sits inside it and rises once there is a value.
+     `placeholder=" "` is what makes :placeholder-shown mean "empty", and the
+     label follows the input in the markup so the sibling selector can reach
+     it. The `for`/`id` pair still names the field, so it is reachable by its
+     label like any other. */
+  .sc-field {
+    position: relative;
+  }
+  .sc-input {
+    width: 100%;
+    min-height: 52px;
+    padding: 20px 12px 6px;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius);
+    background: var(--sc-page);
+    color: var(--sc-text);
+    font: inherit;
+    font-size: 14px;
+    appearance: none;
+  }
+  /* Shopify's own field focus: the border and a 1px ring, not an outline. */
+  .sc-input:focus {
+    border-color: var(--sc-accent);
+    box-shadow: 0 0 0 1px var(--sc-accent);
+    outline: none;
+  }
+  .sc-label {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--sc-muted);
+    font-size: 14px;
+    pointer-events: none;
+    transition: transform 0.12s ease-out, font-size 0.12s ease-out,
+      top 0.12s ease-out;
+  }
+  .sc-input:focus ~ .sc-label,
+  .sc-input:not(:placeholder-shown) ~ .sc-label {
+    top: 8px;
+    transform: none;
+    font-size: 11px;
+  }
+  /* A textarea is taller than one line, so its label cannot sit centred. */
+  .sc-input.sc-area {
+    min-height: 92px;
+    padding-top: 24px;
+    resize: vertical;
+  }
+  .sc-area ~ .sc-label {
+    top: 14px;
+    transform: none;
+  }
+  .sc-input.sc-area:focus ~ .sc-label,
+  .sc-input.sc-area:not(:placeholder-shown) ~ .sc-label {
+    top: 8px;
+    font-size: 11px;
+  }
+  .sc-input[aria-invalid="true"] {
+    border-color: var(--sc-error);
+  }
+  .sc-input[aria-invalid="true"]:focus {
+    box-shadow: 0 0 0 1px var(--sc-error);
+  }
+
+  .sc-error {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 5px;
+    color: var(--sc-error);
+    font-size: 13px;
+  }
+
+  /* A failure the shopper has to read, on its own ground. */
+  .sc-notice {
+    border-radius: var(--sc-radius);
+    background: var(--sc-error-bg);
+    padding: 16px;
+    color: var(--sc-error-text);
+  }
+
+  /* The pay button: Shopify's full-width accent pill. */
+  .sc-pay {
+    width: 100%;
+    min-height: 52px;
+    border: 0;
+    border-radius: var(--sc-radius);
+    background: var(--sc-accent);
+    color: #ffffff;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+  .sc-pay:hover:not(:disabled) {
+    filter: brightness(0.92);
+  }
+  .sc-pay:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .sc-apply {
+    min-height: 52px;
+    padding: 0 18px;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius);
+    background: #f0f0f0;
+    color: var(--sc-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .sc-apply:hover:not(:disabled) {
+    background: #e6e6e6;
+  }
+  .sc-apply:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /* The quantity badge on a line's thumbnail. */
+  .sc-qty {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: #4c4c4c;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 20px;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-label,
+  .sc-pay {
+    transition: none;
+  }
 }

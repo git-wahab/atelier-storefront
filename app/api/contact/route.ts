@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 
 /**
- * Receives the contact form.
+ * Receives the contact form while no API is configured, during design work.
  *
- * TODO before launch: send the message to your inbox or support tool
- * (Resend, SendGrid, Postmark, a helpdesk API, and so on). For now it only
- * validates the fields and logs them on the server.
+ * With `NEXT_PUBLIC_API_URL` set the form posts straight to the admin's
+ * `POST /contact` instead, which stores the message on its Messages screen
+ * and emails the staff — see `sendContactMessage` in `lib/api.ts`. This route
+ * only validates the fields and logs them on the server.
  */
 export async function POST(request: Request) {
   let body: Record<string, unknown>;

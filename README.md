@@ -20,7 +20,8 @@ You need Node.js 18.17 or newer.
 | `/` | Homepage: hero, facts, collection, artwork, artwork-to-sleeve, detail gallery, craft, comparison, FAQ, newsletter |
 | `/products/whispering-crane-bird` | Product page |
 | `/products/midnight-bloom` | Product page |
-| `/cart` | Cart and checkout |
+| `/cart` | Cart: lines, quantities, subtotal, and the way to checkout |
+| `/checkout` | Checkout: contact, delivery and the order. Outside the `(shop)` route group, so it renders without the site header and footer |
 | `/help` | FAQ and contact form (`/help#contact`) |
 | `/api/contact` | Receives the contact form |
 
@@ -32,6 +33,9 @@ You need Node.js 18.17 or newer.
   its page is created automatically.
 - **FAQ:** `lib/faq.ts`.
 - **Colours and fonts:** `tailwind.config.ts` (tokens) and `app/globals.css` (buttons, captions, animations).
+  The checkout is deliberately an exception: it replicates Shopify's checkout, so it carries
+  Shopify's own values from the `.checkout-skin` block at the end of `app/globals.css`
+  rather than the shop's. Nothing in that block applies outside `/checkout`.
 - **Logo:** `components/LogoMark.tsx`. Put your file in `public/` and swap the placeholder for an `<Image>`.
 - **Images:** `public/images/`.
 

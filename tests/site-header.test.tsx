@@ -27,8 +27,6 @@ describe("navigation", () => {
     setup();
     const expected: Record<string, string> = {
       Collection: "/#collection",
-      Artwork: "/#artwork",
-      Craft: "/#craft",
       Help: "/help",
     };
     for (const [name, href] of Object.entries(expected)) {

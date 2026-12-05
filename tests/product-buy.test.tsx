@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import ProductBuy from "@/components/ProductBuy";
+import { MAX_CART_LINES, MAX_LINE_QTY } from "@/lib/api";
 import { CartProvider } from "@/lib/cart";
 import { money, notes, priceOf, sizes } from "@/lib/config";
 import { products } from "@/lib/products";
@@ -43,7 +44,10 @@ describe("product information", () => {
 
   it("sets the tail of the name apart for the italic accent", () => {
     const { container } = setup();
-    expect(container.querySelector("h1 em")).toHaveTextContent(product.nameTail);
+    // `nameTail` is nullable in the API; this fixture has one, and the italic
+    // accent only exists when it does.
+    expect(product.nameTail).not.toBeNull();
+    expect(container.querySelector("h1 em")).toHaveTextContent(product.nameTail ?? "");
   });
 
   it("shows the formatted price", () => {
@@ -58,9 +62,17 @@ describe("product information", () => {
     expect(dot).toHaveStyle({ background: product.dot });
   });
 
-  it("shows the description", () => {
+  it("shows the short description right under the price", () => {
     setup();
-    expect(screen.getByText(product.description)).toBeInTheDocument();
+    const short = screen.getByText(product.short);
+    const priceRow = screen.getByText(money(priceOf(product.slug))).closest("div")!.parentElement!;
+    expect(priceRow.nextElementSibling).toBe(short);
+  });
+
+  it("shows the full description inside the open Details panel", () => {
+    setup();
+    const panel = screen.getByRole("region", { name: /Details/ });
+    expect(within(panel).getByText(product.description)).toBeInTheDocument();
   });
 
   it("shows the shipping and returns note", () => {
@@ -150,11 +162,11 @@ describe("add to cart", () => {
     const { user, addButton, sizeButton } = setup();
     await user.click(sizeButton("S"));
     await user.click(addButton());
-    await user.click(sizeButton("XL"));
+    await user.click(sizeButton("L"));
     await user.click(addButton());
     expect(savedCart()).toEqual([
       { slug: product.slug, size: "S", qty: 1 },
-      { slug: product.slug, size: "XL", qty: 1 },
+      { slug: product.slug, size: "L", qty: 1 },
     ]);
   });
 
@@ -209,7 +221,7 @@ describe("details accordion", () => {
 
   it("shows the open section's body and hides the others", async () => {
     const { user } = setup();
-    expect(screen.getByText(new RegExp(notes.fabric.replace(/[[\]]/g, "\\$&")))).toBeInTheDocument();
+    expect(screen.getByText(product.description)).toBeInTheDocument();
     expect(screen.queryByText(notes.sizeGuide)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Size and fit/ }));
     expect(screen.getByText(notes.sizeGuide)).toBeInTheDocument();
@@ -221,8 +233,8 @@ describe("details accordion", () => {
     expect(screen.getByText(notes.delivery)).toBeInTheDocument();
   });
 
-  it("names the product and fleece in the details body", () => {
-    setup();
+  it("falls back to naming the product and fleece when there is no description", () => {
+    setup({ ...product, description: "" });
     const body = screen.getByText(new RegExp(`${product.name} in ${product.fleece.toLowerCase()} fleece`));
     expect(body).toBeInTheDocument();
   });
@@ -233,5 +245,99 @@ describe("details accordion", () => {
     expect(details).toHaveTextContent("–");
     await user.click(details);
     expect(screen.getByRole("button", { name: /Details/ })).toHaveTextContent("+");
+  });
+});
+
+// The API takes 1-20 lines with a quantity of 1-10. When the cart refuses a
+// line for either reason, the live region has to say which — otherwise the
+// button looks broken.
+describe("the cart's limits", () => {
+  function seedCart(items: { slug: string; size: string; qty: number }[]) {
+    window.localStorage.setItem("luxCart", JSON.stringify(items));
+  }
+
+  it("says when a size is already at the most one order can carry", async () => {
+    seedCart([{ slug: product.slug, size: "M", qty: MAX_LINE_QTY }]);
+    const { user, sizeButton, addButton, live } = setup();
+    await user.click(sizeButton("M"));
+    await user.click(addButton());
+    expect(live()).toHaveTextContent(`${MAX_LINE_QTY} is the most of one size`);
+  });
+
+  it("does not claim the line was added when it was refused", async () => {
+    seedCart([{ slug: product.slug, size: "M", qty: MAX_LINE_QTY }]);
+    const { user, sizeButton, addButton, live } = setup();
+    await user.click(sizeButton("M"));
+    await user.click(addButton());
+    expect(live()).not.toHaveTextContent("Added");
+    expect(savedCart()).toEqual([{ slug: product.slug, size: "M", qty: MAX_LINE_QTY }]);
+  });
+
+  it("says when the cart holds as many lines as an order can", async () => {
+    seedCart(
+      Array.from({ length: MAX_CART_LINES }, (_, n) => ({
+        slug: `design-${n}`,
+        size: "M",
+        qty: 1,
+      })),
+    );
+    const { user, sizeButton, addButton, live } = setup();
+    await user.click(sizeButton("L"));
+    await user.click(addButton());
+    expect(live()).toHaveTextContent("Your cart is full");
+    expect(savedCart()).toHaveLength(MAX_CART_LINES);
+  });
+
+  it("clears the refusal once a line goes through", async () => {
+    seedCart([{ slug: product.slug, size: "M", qty: MAX_LINE_QTY }]);
+    const { user, sizeButton, addButton, live } = setup();
+    await user.click(sizeButton("M"));
+    await user.click(addButton());
+    expect(live()).toHaveTextContent("is the most of one size");
+    await user.click(sizeButton("S"));
+    await user.click(addButton());
+    expect(live()).not.toHaveTextContent("is the most of one size");
+    expect(live()).toHaveTextContent("Added");
+  });
+});
+
+describe("size guide", () => {
+  const guide = () => screen.getByRole("button", { name: "Size guide" });
+  const panel = () => screen.getByRole("region", { name: /Size and fit/ });
+
+  it("opens the size and fit section", async () => {
+    const { user } = setup();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    await user.click(guide());
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Size and fit/ })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("moves focus into the section, so the press is not silent off screen", async () => {
+    const { user } = setup();
+    await user.click(guide());
+    expect(panel()).toHaveFocus();
+    expect(panel()).toContainElement(screen.getByRole("table"));
+  });
+
+  it("leaves the section open when pressed again, rather than closing it", async () => {
+    const { user } = setup();
+    await user.click(guide());
+    await user.click(guide());
+    expect(screen.getByRole("table")).toBeInTheDocument();
+  });
+
+  it("charts every size the picker offers", async () => {
+    const { user } = setup();
+    await user.click(guide());
+    for (const s of sizes) {
+      expect(screen.getByRole("columnheader", { name: s })).toBeInTheDocument();
+    }
+  });
+
+  it("keeps the fit note above the chart", async () => {
+    const { user } = setup();
+    await user.click(guide());
+    expect(screen.getByText(notes.sizeGuide)).toBeInTheDocument();
   });
 });
