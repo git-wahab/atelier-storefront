@@ -246,125 +246,26 @@ describe("summary", () => {
   });
 });
 
-describe("checkout form", () => {
-  it("asks for contact and delivery details", () => {
+// The checkout form and the order it places moved to /checkout with it:
+// tests/checkout-demo.test.tsx (the demo path) and tests/checkout.test.tsx
+// (the API-backed one). What the cart owes the shopper now is a way there.
+describe("going to checkout", () => {
+  it("offers a checkout link once there is something to buy", () => {
     setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    for (const label of [
-      "Email",
-      "First name",
-      "Last name",
-      "Address",
-      "City",
-      "Postcode",
-      "Country",
-    ]) {
-      expect(screen.getByLabelText(label), label).toBeRequired();
-    }
+    expect(screen.getByRole("link", { name: "Checkout" })).toHaveAttribute("href", "/checkout");
   });
 
-  it("offers autofill hints on every delivery field", () => {
+  it("places no order itself", () => {
     setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    const expected: Record<string, string> = {
-      Email: "email",
-      "First name": "given-name",
-      "Last name": "family-name",
-      // Two address lines now, so the pair is address-line1/2 rather than the
-      // single `street-address` a one-line field would use.
-      Address: "address-line1",
-      "Address line 2": "address-line2",
-      City: "address-level2",
-      Postcode: "postal-code",
-      Country: "country-name",
-    };
-    for (const [label, value] of Object.entries(expected)) {
-      expect(screen.getByLabelText(label), label).toHaveAttribute("autocomplete", value);
-    }
+    expect(screen.queryByRole("button", { name: "Place order" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
   });
 
-  it("numbers the three checkout steps", () => {
+  it("still lets the shopper keep browsing", () => {
     setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    for (const [n, title] of [
-      ["01", "Contact"],
-      ["02", "Delivery"],
-      ["03", "Payment"],
-    ]) {
-      expect(screen.getByText(n)).toBeInTheDocument();
-      expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
-    }
-  });
-
-  // There is no online payment in this API by design: an order is created
-  // `awaiting_payment` and its `paymentInstructions` say how to pay. A "connect
-  // your provider here" placeholder would describe a checkout that is not the
-  // one being built.
-  it("says plainly that nothing is charged at this step", () => {
-    setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    expect(screen.getByText(/Nothing is charged here/)).toBeInTheDocument();
-    expect(screen.getByText(/payment instructions with your order number/)).toBeInTheDocument();
-  });
-
-  it("offers the optional fields the API accepts", () => {
-    setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    for (const label of ["Phone", "Address line 2", "Order notes"]) {
-      expect(screen.getByLabelText(label), label).not.toBeRequired();
-    }
-  });
-
-  it("shows the delivery methods note", () => {
-    setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    expect(screen.getByText(notes.deliveryMethods)).toBeInTheDocument();
-  });
-});
-
-describe("placing the order", () => {
-  async function placeOrder(user: ReturnType<typeof userEvent.setup>) {
-    await user.type(screen.getByLabelText("Email"), "ada@example.com");
-    await user.type(screen.getByLabelText("First name"), "Ada");
-    await user.type(screen.getByLabelText("Last name"), "Lovelace");
-    await user.type(screen.getByLabelText("Address"), "1 Analytical Way");
-    await user.type(screen.getByLabelText("City"), "London");
-    await user.type(screen.getByLabelText("Postcode"), "W1 1AA");
-    await user.type(screen.getByLabelText("Country"), "UK");
-    await user.click(screen.getByRole("button", { name: "Place order" }));
-  }
-
-  it("confirms the order", async () => {
-    const { user } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    await placeOrder(user);
-    expect(screen.getByText("Order received")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Thank you." })).toBeInTheDocument();
-  });
-
-  it("says plainly that nothing was charged", async () => {
-    const { user } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    await placeOrder(user);
-    expect(screen.getByText(/nothing was charged/)).toBeInTheDocument();
-  });
-
-  it("empties the saved cart", async () => {
-    const { user } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    await placeOrder(user);
-    expect(JSON.parse(window.localStorage.getItem("luxCart")!)).toEqual([]);
-  });
-
-  it("scrolls back to the top", async () => {
-    const { user } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    await placeOrder(user);
-    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
-  });
-
-  it("offers a way back to the collection", async () => {
-    const { user } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    await placeOrder(user);
     expect(screen.getByRole("link", { name: "Keep browsing" })).toHaveAttribute(
       "href",
       "/#collection",
     );
-  });
-
-  it("shows the confirmation rather than the empty-cart message", async () => {
-    const { user } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    await placeOrder(user);
-    expect(screen.queryByRole("heading", { name: "Your cart is empty." })).not.toBeInTheDocument();
   });
 });

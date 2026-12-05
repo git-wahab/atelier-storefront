@@ -1,9 +1,22 @@
 import Link from "next/link";
-import { brandName, contact } from "@/lib/config";
-import { products } from "@/lib/products";
+import { brandName } from "@/lib/config";
+import { getShopCopy, listProducts } from "@/lib/catalogue";
 import LogoMark from "./LogoMark";
 
-export default function SiteFooter() {
+/**
+ * Lists every published product, from the same source as the pages.
+ *
+ * The footer sits in the shop layout, so a failing API must not take every page
+ * down with it: the Shop column is left empty instead, and the page itself
+ * reports the failure if it needs the API too.
+ */
+export default async function SiteFooter() {
+  const products = await listProducts().catch((error) => {
+    console.warn("[footer] could not list products", error);
+    return [];
+  });
+  const { contact } = await getShopCopy();
+  const follow = [contact.instagram, contact.otherSocial].filter(Boolean);
   return (
     <footer className="dark-band bg-ink text-bone">
       <div className="gut flex flex-wrap justify-between gap-x-16 gap-y-12 pb-10 pt-16">
@@ -24,13 +37,17 @@ export default function SiteFooter() {
             <span className="cap text-dark-dim">Help</span>
             <Link className="flink" href="/help">FAQ</Link>
             <Link className="flink" href="/help#contact">Contact</Link>
-            <span className="text-sm text-dark-soft">{contact.email}</span>
+            {contact.email && <span className="text-sm text-dark-soft">{contact.email}</span>}
           </div>
-          <div className="flex flex-col gap-3.5">
-            <span className="cap text-dark-dim">Follow</span>
-            <span className="text-sm text-dark-soft">{contact.instagram}</span>
-            <span className="text-sm text-dark-soft">{contact.otherSocial}</span>
-          </div>
+          {/* A column with nothing to follow is left out rather than shown as a bare heading. */}
+          {follow.length > 0 && (
+            <div className="flex flex-col gap-3.5">
+              <span className="cap text-dark-dim">Follow</span>
+              {follow.map((handle) => (
+                <span key={handle} className="text-sm text-dark-soft">{handle}</span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
       <div className="gut flex flex-wrap justify-between gap-3 border-t border-bone/15 pb-8 pt-6 text-xs text-dark-dim">

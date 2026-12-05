@@ -8,6 +8,9 @@ import type { Img } from "@/lib/products";
 export default function ProductGallery({ images }: { images: Img[] }) {
   const [sel, setSel] = useState(0);
   const main = images[sel];
+  // No photograph uploaded yet: a bordered space keeps the column's shape,
+  // as an image-less cart row does.
+  if (!main) return <div className="border border-line bg-paper" style={{ aspectRatio: "4/5" }} />;
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="frame max-w-full" style={{ aspectRatio: "4/5" }}>

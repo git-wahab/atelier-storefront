@@ -12,7 +12,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
   };
 });
 
-import CartView from "@/components/CartView";
+import CheckoutView from "@/components/checkout/CheckoutView";
 import { ApiError, ApiUnreachable, createOrder, reconcileCart } from "@/lib/api";
 import type { CartReconcile, CreateOrderRequest, Order } from "@/lib/api-types";
 import { CartProvider, type CartItem } from "@/lib/cart";
@@ -102,6 +102,13 @@ function savedCart(): CartItem[] {
   return JSON.parse(window.localStorage.getItem("luxCart") ?? "[]");
 }
 
+/*
+ * The server names the currency its figures are in, and the checkout now
+ * formats them in it rather than in the shop's configured default. Both
+ * fixtures above say USD, so every expectation here must too.
+ */
+const usd = (minor: number) => moneyMinor(minor, ORDER.currency);
+
 /** The request the component sent. */
 function sentOrder(): CreateOrderRequest {
   return vi.mocked(createOrder).mock.calls[0][0];
@@ -113,12 +120,18 @@ async function setup(cart: CartItem[] = CART, data: CartReconcile = reconciled()
   const user = userEvent.setup();
   render(
     <CartProvider>
-      <CartView />
+      <CheckoutView />
     </CartProvider>,
   );
-  await waitFor(() =>
-    expect(screen.getByText(moneyMinor(data.totals.total))).toBeInTheDocument(),
-  );
+  // The total is rendered twice on purpose — once in the summary's Total row,
+  // once in the bar that is the summary's header on a phone — so this waits on
+  // the row rather than on whichever copy comes first.
+  await waitFor(() => {
+    const total = screen.getByText("Total").parentElement!;
+    expect(
+      within(total).getByText(moneyMinor(data.totals.total, data.totals.currency)),
+    ).toBeInTheDocument();
+  });
 
   async function fill(fields: Record<string, string> = DETAILS) {
     for (const [label, value] of Object.entries(fields)) {
@@ -270,14 +283,14 @@ describe("a placed order", () => {
   it("renders the order's own figures", async () => {
     await place();
     const total = screen.getByText("Total").parentElement!;
-    expect(within(total).getByText(moneyMinor(26540))).toBeInTheDocument();
-    expect(screen.getByText(moneyMinor(2040))).toBeInTheDocument();
+    expect(within(total).getByText(usd(26540))).toBeInTheDocument();
+    expect(screen.getByText(usd(2040))).toBeInTheDocument();
   });
 
   it("lists what was ordered, from the snapshot the order keeps", async () => {
     await place();
     expect(screen.getByText("Whispering Crane Bird")).toBeInTheDocument();
-    expect(screen.getByText(`Size M · 2 × ${moneyMinor(12000)}`)).toBeInTheDocument();
+    expect(screen.getByText(`Size M · 2 × ${usd(12000)}`)).toBeInTheDocument();
   });
 
   it("empties the cart, but only once the order exists", async () => {

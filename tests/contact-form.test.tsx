@@ -193,3 +193,80 @@ describe("in-flight state", () => {
     expect(await screen.findByText("Thank you.")).toBeInTheDocument();
   });
 });
+
+describe("sending to the admin's Messages API", () => {
+  const BASE = "https://admin.example.test/api/v1";
+  const reply = (status: number, body: unknown) =>
+    ({ ok: status >= 200 && status < 300, status, json: async () => body }) as Response;
+
+  beforeEach(() => vi.stubEnv("NEXT_PUBLIC_API_URL", BASE));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("posts the message straight to POST /contact and thanks the sender", async () => {
+    fetchMock.mockResolvedValue(reply(201, { ok: true }));
+    const user = userEvent.setup();
+    render(<ContactForm />);
+    await user.type(screen.getByLabelText("Name"), "  Ada  ");
+    await user.type(screen.getByLabelText("Email"), "ada@example.com");
+    await user.type(screen.getByLabelText("Subject"), "Sizing");
+    await user.type(screen.getByLabelText("Message"), "Does it run large?");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+
+    expect(await screen.findByText("Thank you.")).toBeInTheDocument();
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE}/contact`);
+    // Trimmed, and no `order` or `website` when they were left empty.
+    expect(JSON.parse(init.body)).toEqual({
+      name: "Ada",
+      email: "ada@example.com",
+      topic: "Sizing",
+      message: "Does it run large?",
+    });
+  });
+
+  it("shows the admin's own field errors beside the field", async () => {
+    fetchMock.mockResolvedValue(
+      reply(422, { message: "Invalid", errors: { message: ["The message field must be at least 10 characters."] } }),
+    );
+    const user = userEvent.setup();
+    render(<ContactForm />);
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+
+    expect(await screen.findByText("The message field must be at least 10 characters.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Message/)).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent("Please check the highlighted fields.");
+  });
+
+  it("explains the rate limit instead of a generic failure", async () => {
+    fetchMock.mockResolvedValue(reply(429, { message: "Too Many Attempts." }));
+    const user = userEvent.setup();
+    render(<ContactForm />);
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/wait a few minutes/);
+  });
+
+  it("renders the honeypot out of reach, and sends it when a bot fills it", async () => {
+    fetchMock.mockResolvedValue(reply(201, { ok: true }));
+    const user = userEvent.setup();
+    const { container } = render(<ContactForm />);
+    const trap = container.querySelector<HTMLInputElement>('input[name="website"]')!;
+    expect(trap).toHaveAttribute("tabindex", "-1");
+    expect(trap).toHaveAttribute("autocomplete", "off");
+    expect(trap.type).toBe("text");
+
+    await fill(user);
+    trap.value = "http://spam.example";
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await screen.findByText("Thank you.");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).website).toBe("http://spam.example");
+  });
+
+  it("limits each field to what the API accepts", () => {
+    render(<ContactForm />);
+    expect(screen.getByLabelText("Name")).toHaveAttribute("maxLength", "120");
+    expect(screen.getByLabelText("Message")).toHaveAttribute("minLength", "10");
+    expect(screen.getByLabelText("Message")).toHaveAttribute("maxLength", "5000");
+  });
+});

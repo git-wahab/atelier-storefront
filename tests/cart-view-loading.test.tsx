@@ -24,8 +24,8 @@ describe("before the saved cart has been read", () => {
     expect(screen.queryByText("Your cart is empty.")).not.toBeInTheDocument();
   });
 
-  it("shows no checkout form yet", () => {
+  it("offers no way to checkout yet", () => {
     render(<CartView />);
-    expect(screen.queryByRole("button", { name: "Place order" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Checkout" })).not.toBeInTheDocument();
   });
 });

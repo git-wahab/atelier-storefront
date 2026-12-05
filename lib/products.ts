@@ -6,9 +6,10 @@
  * doubles as the fixture the tests run against. When the API is wired up, the
  * array goes and the types stay.
  *
- * Note `price` here is in MINOR UNITS (12000 = $120.00), as the API sends it.
- * `lib/config.ts` still holds prices in whole currency units for `money()`;
- * reconciling those two is part of the API migration, not of this file.
+ * Note `price` here is in MINOR UNITS (12000 = 120.00), as the API sends it.
+ * It is derived from the whole-unit `prices` in `lib/config.ts`, in the shop's
+ * own currency, so a page rendered from this fixture shows the same figure the
+ * fixture cart charges.
  */
 import type {
   Figure,
@@ -17,6 +18,7 @@ import type {
   ProductCard,
   Variant,
 } from "./api-types";
+import { currency, priceOf, sizes as SIZES } from "./config";
 
 export type { Figure, Img, Product, ProductCard, Variant };
 
@@ -52,8 +54,8 @@ type ProductContent = Omit<
   "price" | "currency" | "isFeatured" | "inStock" | "sizes" | "variants" | "collections" | "related"
 >;
 
-const SIZES = ["XS", "S", "M", "L", "XL"];
-const PRICE = 12000;
+/** The whole-unit sample price from `lib/config.ts`, in the API's minor units. */
+const minorPrice = (slug: string) => Math.round(priceOf(slug) * 100);
 
 const content: ProductContent[] = [
   {
@@ -155,12 +157,12 @@ const toCard = (p: Product): ProductCard => ({
 
 const priced: Product[] = content.map((p) => ({
   ...p,
-  price: PRICE,
-  currency: "USD",
+  price: minorPrice(p.slug),
+  currency,
   isFeatured: true,
   inStock: true,
   sizes: SIZES,
-  variants: SIZES.map<Variant>((size) => ({ size, inStock: true, price: PRICE })),
+  variants: SIZES.map<Variant>((size) => ({ size, inStock: true, price: minorPrice(p.slug) })),
   collections: [],
   related: [],
 }));

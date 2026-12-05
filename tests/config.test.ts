@@ -9,47 +9,72 @@ import {
   priceOf,
   prices,
   shippingFlat,
+  sizeChart,
   sizes,
 } from "@/lib/config";
 import { products } from "@/lib/products";
 
 describe("money", () => {
-  it("prefixes the configured currency symbol", () => {
-    expect(money(120)).toBe("$120.00");
+  it("prefixes the configured currency code", () => {
+    expect(money(120)).toBe("PKR 120.00");
     expect(money(120).startsWith(currency)).toBe(true);
   });
 
+  // The code and the figure are separated by a plain space. `Intl` puts a
+  // non-breaking one there; `money` replaces it, so the string a developer
+  // types is the string the page renders.
+  it("separates the code from the figure with a plain space", () => {
+    expect(money(120)).toContain(" ");
+    expect(money(120)).not.toMatch(/[\u00a0\u202f]/);
+  });
+
   it("always shows exactly two decimal places", () => {
-    expect(money(0)).toBe("$0.00");
-    expect(money(5)).toBe("$5.00");
-    expect(money(5.5)).toBe("$5.50");
-    expect(money(5.55)).toBe("$5.55");
+    expect(money(0)).toBe("PKR 0.00");
+    expect(money(5)).toBe("PKR 5.00");
+    expect(money(5.5)).toBe("PKR 5.50");
+    expect(money(5.55)).toBe("PKR 5.55");
   });
 
   it("rounds to the nearest cent", () => {
-    expect(money(120.456)).toBe("$120.46");
-    expect(money(120.454)).toBe("$120.45");
+    expect(money(120.456)).toBe("PKR 120.46");
+    expect(money(120.454)).toBe("PKR 120.45");
   });
 
   it("formats zero and negative amounts (refunds, discounts)", () => {
-    expect(money(0)).toBe("$0.00");
-    expect(money(-5)).toBe("$-5.00");
+    expect(money(0)).toBe("PKR 0.00");
+    // The sign leads the whole amount, which is how this locale writes it.
+    expect(money(-5)).toBe("-PKR 5.00");
   });
 
-  // Documents real toFixed behaviour rather than wishing it away: these are
-  // binary-float artefacts, so a "correct" half-up expectation would fail.
-  it("inherits toFixed float rounding on exact-half cents", () => {
-    expect(money(1.005)).toBe("$1.00");
-    expect(money(2.675)).toBe("$2.67");
-    expect(money(0.005)).toBe("$0.01");
+  // `toFixed` used to round these down off binary float; `Intl` rounds the
+  // decimal value half up instead, which is what a price should do.
+  it("rounds exact-half cents up", () => {
+    expect(money(1.005)).toBe("PKR 1.01");
+    expect(money(2.675)).toBe("PKR 2.68");
+    expect(money(0.005)).toBe("PKR 0.01");
   });
 
-  it("falls back to exponential notation at 1e21, where toFixed gives up", () => {
-    expect(money(1e21)).toBe("$1e+21");
+  // `toFixed` gave up at 1e21 and handed back exponential notation, which is
+  // not a price. Grouped digits are at least readable as money.
+  it("writes a very large amount out in full, grouped", () => {
+    expect(money(1e21)).toBe("PKR 1,000,000,000,000,000,000,000.00");
   });
 
-  it("produces NaN text rather than throwing on a bad amount", () => {
-    expect(money(Number.NaN)).toBe("$NaN");
+  it("names the currency rather than throwing on an amount that is not finite", () => {
+    expect(money(Number.NaN)).toBe("PKRNaN");
+    expect(money(Number.POSITIVE_INFINITY)).toBe("PKR\u221e");
+  });
+
+  // The server states the currency its figures are in, and the pages pass it
+  // through, so a cart priced in dollars is shown in dollars.
+  it("formats in a currency the caller names, in that currency's own style", () => {
+    expect(money(120, "USD")).toBe("$120.00");
+    expect(money(120, "EUR")).toBe("\u20ac120.00");
+  });
+
+  // An unknown code would make `Intl` throw, which must not take a page down.
+  it("falls back to the code and the figure for a currency it cannot format", () => {
+    expect(money(120, "NOT-A-CODE")).toBe("NOT-A-CODE 120.00");
   });
 });
 
@@ -98,12 +123,15 @@ describe("price table", () => {
 });
 
 describe("store settings", () => {
-  it("exposes a single-character currency symbol", () => {
-    expect(currency).toBe("$");
+  // An ISO 4217 code, not a symbol: it is what `Intl` formats with, and what
+  // the API states its own figures in.
+  it("exposes an ISO 4217 currency code", () => {
+    expect(currency).toBe("PKR");
+    expect(currency).toMatch(/^[A-Z]{3}$/);
   });
 
-  it("offers the five sizes the size picker renders, in ascending order", () => {
-    expect(sizes).toEqual(["XS", "S", "M", "L", "XL"]);
+  it("offers the three sizes the size picker renders, in ascending order", () => {
+    expect(sizes).toEqual(["S", "M", "L"]);
   });
 
   it("has no duplicate sizes, so React keys stay unique", () => {
@@ -132,6 +160,24 @@ describe("store settings", () => {
       "deliveryMethods",
     ] as const) {
       expect(notes[key].trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it("measures every size the picker offers", () => {
+    for (const row of sizeChart.rows) {
+      for (const size of sizes) {
+        expect(typeof row.bySize[size]).toBe("number");
+      }
+    }
+  });
+
+  it("names the unit its measurements are in, so the chart never shows a bare number", () => {
+    expect(sizeChart.unit.trim().length).toBeGreaterThan(0);
+  });
+
+  it("labels every row of the chart", () => {
+    for (const row of sizeChart.rows) {
+      expect(row.measurement.trim().length).toBeGreaterThan(0);
     }
   });
 

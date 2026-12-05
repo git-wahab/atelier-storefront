@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import Home from "@/app/page";
-import CartPage, { metadata as cartMetadata } from "@/app/cart/page";
-import HelpPage, { metadata as helpMetadata } from "@/app/help/page";
+import Home from "@/app/(shop)/page";
+import CartPage, { metadata as cartMetadata } from "@/app/(shop)/cart/page";
+import HelpPage, { metadata as helpMetadata } from "@/app/(shop)/help/page";
 import { CartProvider } from "@/lib/cart";
 import { contact, money, priceOf } from "@/lib/config";
 import { faqs } from "@/lib/faq";
@@ -13,8 +13,8 @@ const [crane, bloom] = products;
 beforeEach(() => window.localStorage.clear());
 
 describe("homepage", () => {
-  beforeEach(() => {
-    render(<CartProvider>{Home()}</CartProvider>);
+  beforeEach(async () => {
+    render(<CartProvider>{await Home()}</CartProvider>);
   });
 
   it("leads with the headline", () => {
@@ -122,13 +122,18 @@ describe("cart page", () => {
       JSON.stringify([{ slug: crane.slug, size: "M", qty: 1 }]),
     );
     render(<CartProvider>{CartPage()}</CartProvider>);
-    expect(screen.getByRole("button", { name: "Place order" })).toBeInTheDocument();
+    expect(screen.getByText(crane.name)).toBeInTheDocument();
+    // The order is placed on /checkout now, so the cart's job is to get there.
+    expect(screen.getByRole("link", { name: "Checkout" })).toHaveAttribute(
+      "href",
+      "/checkout",
+    );
   });
 });
 
 describe("help page", () => {
-  beforeEach(() => {
-    render(HelpPage());
+  beforeEach(async () => {
+    render(await HelpPage());
   });
 
   it("titles the tab", () => {

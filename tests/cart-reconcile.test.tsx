@@ -132,6 +132,14 @@ const PAYABLE: CartReconcile = {
   },
 };
 
+/*
+ * The server names the currency its figures are in, and the cart now formats
+ * them in it rather than in the shop's configured default. These fixtures say
+ * USD, so every expectation here must too — `moneyMinor(x)` alone would read
+ * the default and never match.
+ */
+const usd = (minor: number) => moneyMinor(minor, RECONCILE.totals.currency);
+
 function savedCart(): CartItem[] {
   return JSON.parse(window.localStorage.getItem("luxCart") ?? "[]");
 }
@@ -147,13 +155,14 @@ async function setup(data: CartReconcile = RECONCILE, items: CartItem[] = CART) 
   );
   // The totals only appear once the call has come back.
   await waitFor(() =>
-    expect(screen.getByText(moneyMinor(data.totals.total))).toBeInTheDocument(),
+    expect(
+      screen.getByText(moneyMinor(data.totals.total, data.totals.currency)),
+    ).toBeInTheDocument(),
   );
   const summary = () => within(screen.getByText("Summary").parentElement!);
   const summaryValue = (label: string) =>
     summary().getByText(label, { selector: "span" }).parentElement!.lastElementChild!.textContent;
-  const orderButton = () => screen.getByRole("button", { name: "Place order" });
-  return { user, summary, summaryValue, orderButton, ...view };
+  return { user, summary, summaryValue, ...view };
 }
 
 beforeEach(() => {
@@ -188,14 +197,14 @@ describe("reconciling the cart", () => {
 describe("line money", () => {
   it("prices a line from the server's lineTotal", async () => {
     await setup();
-    expect(screen.getByText(moneyMinor(12000))).toBeInTheDocument();
+    expect(screen.getByText(usd(12000))).toBeInTheDocument();
   });
 
   it("uses the buyable quantity, not the requested one", async () => {
     await setup();
     // Five asked for, two in stock: the line totals two, not five.
-    expect(screen.getByText(moneyMinor(24000))).toBeInTheDocument();
-    expect(screen.queryByText(moneyMinor(60000))).not.toBeInTheDocument();
+    expect(screen.getByText(usd(24000))).toBeInTheDocument();
+    expect(screen.queryByText(usd(60000))).not.toBeInTheDocument();
   });
 
   it("shows a dash rather than nothing where no money is owed", async () => {
@@ -233,27 +242,27 @@ describe("line stock warnings", () => {
 describe("summary from the server", () => {
   it("shows the server's subtotal", async () => {
     const { summaryValue } = await setup();
-    expect(summaryValue("9 items")).toBe(moneyMinor(36000));
+    expect(summaryValue("9 items")).toBe(usd(36000));
   });
 
   it("shows the discount, named by its code", async () => {
     const { summaryValue } = await setup();
-    expect(summaryValue("Discount · WELCOME10")).toBe(`−${moneyMinor(3600)}`);
+    expect(summaryValue("Discount · WELCOME10")).toBe(`−${usd(3600)}`);
   });
 
   it("shows the delivery charge the server set, not the local one", async () => {
     const { summaryValue } = await setup();
-    expect(summaryValue("Delivery")).toBe(moneyMinor(500));
+    expect(summaryValue("Delivery")).toBe(usd(500));
   });
 
   it("shows real tax instead of a promise to work it out later", async () => {
     const { summaryValue } = await setup();
-    expect(summaryValue("Tax")).toBe(moneyMinor(2754));
+    expect(summaryValue("Tax")).toBe(usd(2754));
   });
 
   it("shows the server's total", async () => {
     const { summaryValue } = await setup();
-    expect(summaryValue("Total")).toBe(moneyMinor(35654));
+    expect(summaryValue("Total")).toBe(usd(35654));
   });
 
   it("stops saying the figures are calculated at checkout", async () => {
@@ -274,24 +283,32 @@ describe("summary from the server", () => {
   });
 });
 
-describe("gating the order", () => {
-  it("will not take an order the API says is not payable", async () => {
-    const { orderButton } = await setup();
-    expect(orderButton()).toBeDisabled();
+describe("gating the way to checkout", () => {
+  // The cart no longer places the order, so what it gates is the trip to
+  // /checkout. Reaching checkout with a short line would only move the 409
+  // later, so a cart the API will not take offers a disabled control instead
+  // of a link.
+  it("will not send an unpayable cart to checkout", async () => {
+    await setup();
+    expect(screen.getByRole("button", { name: "Checkout" })).toBeDisabled();
+    expect(screen.queryByRole("link", { name: "Checkout" })).not.toBeInTheDocument();
   });
 
   it("says what has to change first", async () => {
     await setup();
     expect(
-      screen.getByText("Adjust the lines marked above before placing the order."),
+      screen.getByText("Adjust the lines marked above before checking out."),
     ).toBeInTheDocument();
   });
 
-  it("takes the order once every line can be bought", async () => {
-    const { orderButton } = await setup(PAYABLE, [CART[0]]);
-    expect(orderButton()).toBeEnabled();
+  it("offers checkout once every line can be bought", async () => {
+    await setup(PAYABLE, [CART[0]]);
+    expect(screen.getByRole("link", { name: "Checkout" })).toHaveAttribute(
+      "href",
+      "/checkout",
+    );
     expect(
-      screen.queryByText("Adjust the lines marked above before placing the order."),
+      screen.queryByText("Adjust the lines marked above before checking out."),
     ).not.toBeInTheDocument();
   });
 });
@@ -315,7 +332,7 @@ describe("when the call fails", () => {
     expect(screen.getAllByText("Calculated at checkout").length).toBeGreaterThan(0);
   });
 
-  it("still lets the order through, since the order endpoint checks again", async () => {
+  it("still lets the shopper reach checkout, since the order endpoint checks again", async () => {
     window.localStorage.setItem("luxCart", JSON.stringify([CART[0]]));
     vi.mocked(reconcileCart).mockRejectedValue(new Error("offline"));
     render(
@@ -324,6 +341,9 @@ describe("when the call fails", () => {
       </CartProvider>,
     );
     await waitFor(() => expect(screen.getByRole("status")).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Place order" })).toBeEnabled();
+    expect(screen.getByRole("link", { name: "Checkout" })).toHaveAttribute(
+      "href",
+      "/checkout",
+    );
   });
 });

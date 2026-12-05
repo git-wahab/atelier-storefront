@@ -18,7 +18,8 @@ const config: Config = {
         "dark-accent": "#D8A98F",
       },
       fontFamily: {
-        serif: ['"Instrument Serif"', '"Times New Roman"', "serif"],
+        display: ['"Cormorant Garamond"', "Georgia", "serif"],
+        serif: ['"Cormorant Garamond"', "Georgia", "serif"],
         sans: ['"Hanken Grotesk"', "system-ui", "sans-serif"],
       },
       letterSpacing: {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CreateOrderRequest, Order, OrderStatus } from "@/lib/api-types";
 import { moneyMinor } from "@/lib/config";
+import SummaryRow from "./SummaryRow";
 
 const STATUS: Record<OrderStatus, string> = {
   awaiting_payment: "Awaiting payment",
@@ -43,7 +44,7 @@ export default function OrderConfirmation({
         <dl className="flex flex-wrap gap-x-12 gap-y-4 border-y border-line py-6">
           <div className="flex flex-col gap-1">
             <dt className="cap">Order number</dt>
-            <dd className="display text-[32px] leading-none">{order.orderNumber}</dd>
+            <dd className="display font-serif text-[32px] leading-none">{order.orderNumber}</dd>
           </div>
           <div className="flex flex-col gap-1">
             <dt className="cap">Status</dt>
@@ -84,28 +85,28 @@ export default function OrderConfirmation({
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="display text-[22px] leading-tight">{item.name}</span>
                 <span className="cap">
-                  Size {item.size} · {item.qty} × {moneyMinor(item.unitPrice)}
+                  Size {item.size} · {item.qty} × {moneyMinor(item.unitPrice, order.currency)}
                 </span>
               </div>
-              <span className="text-[15px]">{moneyMinor(item.lineTotal)}</span>
+              <span className="text-[15px]">{moneyMinor(item.lineTotal, order.currency)}</span>
             </div>
           ))}
         </section>
 
         <aside className="flex min-w-0 max-w-[400px] flex-[1_1_300px] flex-col gap-5 border border-line bg-paper p-8">
           <span className="cap text-ink">Total paid</span>
-          <Line label="Subtotal" value={moneyMinor(order.subtotal)} />
+          <SummaryRow label="Subtotal" value={moneyMinor(order.subtotal, order.currency)} />
           {order.discount > 0 && (
-            <Line
+            <SummaryRow
               label={order.discountCode ? `Discount · ${order.discountCode}` : "Discount"}
-              value={`−${moneyMinor(order.discount)}`}
+              value={`−${moneyMinor(order.discount, order.currency)}`}
             />
           )}
-          <Line label="Delivery" value={order.shipping ? moneyMinor(order.shipping) : "Free"} />
-          <Line label="Tax" value={moneyMinor(order.tax)} />
+          <SummaryRow label="Delivery" value={order.shipping ? moneyMinor(order.shipping, order.currency) : "Free"} />
+          <SummaryRow label="Tax" value={moneyMinor(order.tax, order.currency)} />
           <div className="flex items-baseline justify-between gap-4 border-t border-line pt-5">
             <span className="display text-[28px]">Total</span>
-            <span className="text-lg">{moneyMinor(order.total)}</span>
+            <span className="text-lg">{moneyMinor(order.total, order.currency)}</span>
           </div>
         </aside>
       </div>
@@ -136,15 +137,6 @@ export default function OrderConfirmation({
           Keep browsing
         </Link>
       </div>
-    </div>
-  );
-}
-
-function Line({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-4 text-[15px]">
-      <span>{label}</span>
-      <span>{value}</span>
     </div>
   );
 }

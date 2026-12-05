@@ -1,5 +1,9 @@
 /**
- * FAQ content, shaped as `GET /faqs` returns it.
+ * Sample FAQ content, shaped as `GET /faqs` returns it.
+ *
+ * Shown only while no API is configured, during design work and in the tests.
+ * With one, the admin's FAQ screen supplies the questions: see `listFaqs` in
+ * `lib/catalogue.ts`.
  *
  * The keys are `question` and `answer`, matching the API. They were `q` and `a`
  * before the API existed; renaming here rather than mapping at the fetch

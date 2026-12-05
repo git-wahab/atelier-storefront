@@ -154,11 +154,11 @@ describe("add to cart", () => {
     const { user, addButton, sizeButton } = setup();
     await user.click(sizeButton("S"));
     await user.click(addButton());
-    await user.click(sizeButton("XL"));
+    await user.click(sizeButton("L"));
     await user.click(addButton());
     expect(savedCart()).toEqual([
       { slug: product.slug, size: "S", qty: 1 },
-      { slug: product.slug, size: "XL", qty: 1 },
+      { slug: product.slug, size: "L", qty: 1 },
     ]);
   });
 
@@ -290,5 +290,46 @@ describe("the cart's limits", () => {
     await user.click(addButton());
     expect(live()).not.toHaveTextContent("is the most of one size");
     expect(live()).toHaveTextContent("Added");
+  });
+});
+
+describe("size guide", () => {
+  const guide = () => screen.getByRole("button", { name: "Size guide" });
+  const panel = () => screen.getByRole("region", { name: /Size and fit/ });
+
+  it("opens the size and fit section", async () => {
+    const { user } = setup();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    await user.click(guide());
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Size and fit/ })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("moves focus into the section, so the press is not silent off screen", async () => {
+    const { user } = setup();
+    await user.click(guide());
+    expect(panel()).toHaveFocus();
+    expect(panel()).toContainElement(screen.getByRole("table"));
+  });
+
+  it("leaves the section open when pressed again, rather than closing it", async () => {
+    const { user } = setup();
+    await user.click(guide());
+    await user.click(guide());
+    expect(screen.getByRole("table")).toBeInTheDocument();
+  });
+
+  it("charts every size the picker offers", async () => {
+    const { user } = setup();
+    await user.click(guide());
+    for (const s of sizes) {
+      expect(screen.getByRole("columnheader", { name: s })).toBeInTheDocument();
+    }
+  });
+
+  it("keeps the fit note above the chart", async () => {
+    const { user } = setup();
+    await user.click(guide());
+    expect(screen.getByText(notes.sizeGuide)).toBeInTheDocument();
   });
 });
