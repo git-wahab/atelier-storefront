@@ -13,9 +13,7 @@ import Newsletter from "@/components/Newsletter";
 //   The artwork             components/home/ArtworkSection.tsx
 //   From artwork to sleeve  components/home/ArtworkToSleeveSection.tsx
 //   Side by side            components/home/CompareSection.tsx
-// The `#artwork` id left with the first of them, so the hero's "See the
-// artwork" button and the Artwork item in the site header still land on
-// nothing on this page.
+// The `#artwork` id left with the first of them; nothing links to it any more.
 
 const craft = [
   { title: "Sleeve to sleeve", body: "The scene runs the full length of both arms, not a single patch." },
@@ -47,6 +45,9 @@ export default async function Home() {
     <>
       {/* HERO */}
       <section className="mb-[clamp(56px,7vw,110px)]">
+        {/* The hero has no visible headline, but the page still needs its one
+            <h1> for screen readers and search engines. */}
+        <h1 className="sr-only">Embroidered Hoodies</h1>
         <div className="relative">
           <Photo
             className="plate-in"

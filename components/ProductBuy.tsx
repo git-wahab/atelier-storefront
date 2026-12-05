@@ -131,7 +131,9 @@ export default function ProductBuy({ product }: { product: Product }) {
                 }`}
               >
                 {s}
-                {gone && <span className="sr-only"> · sold out</span>}
+                {/* The space sits outside the span: a leading space inside it is
+                    dropped when the accessible name is computed ("S· sold out"). */}
+                {gone && <>{" "}<span className="sr-only">· sold out</span></>}
               </button>
             );
           })}

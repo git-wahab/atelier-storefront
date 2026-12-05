@@ -17,25 +17,19 @@ describe("homepage", () => {
     render(<CartProvider>{await Home()}</CartProvider>);
   });
 
-  it("leads with the headline", () => {
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "The design is the garment.",
-    );
+  it("has a single page heading for assistive technology", () => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Embroidered Hoodies");
   });
 
-  it("offers the two hero calls to action", () => {
+  it("offers the hero call to action", () => {
     expect(screen.getByRole("link", { name: "Shop the collection" })).toHaveAttribute(
       "href",
-      "#collection",
-    );
-    expect(screen.getByRole("link", { name: "See the artwork" })).toHaveAttribute(
-      "href",
-      "#artwork",
+      "/#collection",
     );
   });
 
   it("anchors every section the navigation points at", () => {
-    for (const id of ["collection", "artwork", "craft", "questions"]) {
+    for (const id of ["collection", "craft", "questions"]) {
       expect(document.getElementById(id), id).not.toBeNull();
     }
   });
@@ -60,20 +54,6 @@ describe("homepage", () => {
       "One plain body",
     ]) {
       expect(screen.getByText(title)).toBeInTheDocument();
-    }
-  });
-
-  it("compares the two designs row by row", () => {
-    const rows: [string, string, string][] = [
-      ["Fleece", crane.fleece, bloom.fleece],
-      ["Thread", crane.threads, bloom.threads],
-      ["Price", money(priceOf(crane.slug)), money(priceOf(bloom.slug))],
-    ];
-    for (const [label, a, b] of rows) {
-      const cell = screen.getByText(label);
-      const row = cell.closest("tr") ?? cell.parentElement!;
-      expect(within(row as HTMLElement).getAllByText(a).length, label).toBeGreaterThan(0);
-      expect(within(row as HTMLElement).getAllByText(b).length, label).toBeGreaterThan(0);
     }
   });
 

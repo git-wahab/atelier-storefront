@@ -156,7 +156,7 @@ describe("pages against the API", () => {
   it("renders a sparse product with its main photograph standing in for the gallery", async () => {
     mockRoutes({ [`${BASE}/products/whispering-crane-bird`]: { data: sparseDetail } });
     const { container } = render(
-      <CartProvider>{await ProductPage({ params: { slug: "whispering-crane-bird" } })}</CartProvider>,
+      <CartProvider>{await ProductPage({ params: Promise.resolve({ slug: "whispering-crane-bird" }) })}</CartProvider>,
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Whispering Crane Bird");
     const srcs = [...container.querySelectorAll("img")].map((i) => decodeURIComponent(i.getAttribute("src") ?? ""));
@@ -276,7 +276,7 @@ describe("settings copy from the API", () => {
 
   it("puts the embroidery and fabric notes on the product page and drops empty spec rows", async () => {
     mockRoutes({ [SETTINGS]: { data: settings }, [`${BASE}/products/whispering-crane-bird`]: { data: sparseDetail } });
-    render(<CartProvider>{await ProductPage({ params: { slug: "whispering-crane-bird" } })}</CartProvider>);
+    render(<CartProvider>{await ProductPage({ params: Promise.resolve({ slug: "whispering-crane-bird" }) })}</CartProvider>);
     expect(screen.getByText("Both sleeves, shoulder to cuff")).toBeInTheDocument();
     expect(screen.getAllByText("Heavy cotton fleece").length).toBeGreaterThan(0);
     expect(screen.queryByText("Care")).toBeNull();

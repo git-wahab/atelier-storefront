@@ -23,13 +23,15 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const p = await findProduct(params.slug);
+type Props = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const p = await findProduct((await params).slug);
   return p ? { title: `${p.name} · Embroidered Hoodies`, description: p.short } : {};
 }
 
-export default async function ProductPage({ params }: { params: { slug: string } }) {
-  const p = await findProduct(params.slug);
+export default async function ProductPage({ params }: Props) {
+  const p = await findProduct((await params).slug);
   if (!p) notFound();
   const { notes } = await getShopCopy();
   // `related` arrives as cards already resolved by the API; only one with a
@@ -69,20 +71,8 @@ export default async function ProductPage({ params }: { params: { slug: string }
         </div>
       </section>
 
-      {/* FACTS */}
-      <section className="gut pb-[clamp(72px,9vw,140px)]">
-        <FactsStrip
-          facts={[
-            { label: "Placement", value: "Both sleeves", note: "Shoulder to cuff, on each arm." },
-            { label: "Motif", value: p.motif, note: p.motifNote },
-            { label: "Surface", value: "Raised stitch", note: "Dense thread that lifts off the fleece." },
-            { label: "Fleece", value: p.fleece, note: notes.fabric },
-          ].filter((f) => f.value)}
-        />
-      </section>
-
       {/* ARTWORK — left out until the admin has its heading, story or artwork */}
-      {(p.artHeading[0] || p.story || p.pair) && (
+      {/* {(p.artHeading[0] || p.story || p.pair) && (
       <section className="border-y border-line bg-paper">
         <div className="gut flex flex-wrap items-center gap-x-20 gap-y-14 py-[clamp(72px,9vw,140px)]">
           <div className="rise flex max-w-[480px] flex-[1_1_340px] flex-col gap-[22px]">
@@ -101,22 +91,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
           )}
         </div>
       </section>
-      )}
-
-      {/* CLOSE TO THE THREAD — left out until the admin has figures for it */}
-      {p.figures.length > 0 && (
-      <section className="gut py-[clamp(72px,9vw,140px)]">
-        <Heading className="rise pb-12" cap="Close to the thread" lead={p.closeHeading[0] ?? "Close to the"} tail={p.closeHeading[0] ? p.closeHeading[1] : "thread."} />
-        <div className="grid items-start gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]">
-          {p.figures.map((f) => (
-            <figure key={f.src} className="hoverable m-0 flex flex-col gap-3.5">
-              <Photo src={f.src} alt={f.alt} ratio={f.ratio ?? undefined} position={f.position ?? "50% 30%"} plain={f.plain} sizes="(max-width: 860px) 100vw, 33vw" />
-              <figcaption className="flex flex-col gap-1.5"><span className="cap">{f.caption}</span><span className="copy text-[15px]">{f.note}</span></figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
-      )}
+      )} */}
 
       {/* SPECIFICATION */}
       <section className="gut pb-[clamp(72px,9vw,140px)]">
@@ -131,6 +106,18 @@ export default async function ProductPage({ params }: { params: { slug: string }
             ))}
           </dl>
         </div>
+      </section>
+
+      {/* FACTS */}
+      <section className="gut pb-[clamp(72px,9vw,140px)]">
+        <FactsStrip
+          facts={[
+            { label: "Placement", value: "Both sleeves", note: "Shoulder to cuff, on each arm." },
+            { label: "Motif", value: p.motif, note: p.motifNote },
+            { label: "Surface", value: "Raised stitch", note: "Dense thread that lifts off the fleece." },
+            { label: "Fleece", value: p.fleece, note: notes.fabric },
+          ].filter((f) => f.value)}
+        />
       </section>
 
       {/* THE OTHER DESIGN */}
