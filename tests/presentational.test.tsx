@@ -4,7 +4,8 @@ import Photo from "@/components/Photo";
 import Heading from "@/components/Heading";
 import FactsStrip, { type Fact } from "@/components/FactsStrip";
 import LogoMark from "@/components/LogoMark";
-import { brandName } from "@/lib/config";
+import SizeChart from "@/components/SizeChart";
+import { brandName, sizeChart, sizes } from "@/lib/config";
 
 describe("Photo", () => {
   it("renders the image with its alt text", () => {
@@ -167,5 +168,39 @@ describe("LogoMark", () => {
   it("uses the bone wordmark when placed on the dark band", () => {
     render(<LogoMark tone="dark" />);
     expect(screen.getByAltText(brandName).getAttribute("src")).toContain("logo-wordmark-bone");
+  });
+});
+
+describe("SizeChart", () => {
+  it("heads a column with every size on sale", () => {
+    render(<SizeChart />);
+    for (const s of sizes) {
+      expect(screen.getByRole("columnheader", { name: s })).toBeInTheDocument();
+    }
+  });
+
+  it("heads a row with every measurement", () => {
+    render(<SizeChart />);
+    for (const row of sizeChart.rows) {
+      expect(screen.getByRole("rowheader", { name: row.measurement })).toBeInTheDocument();
+    }
+  });
+
+  it("says which unit the figures are in", () => {
+    render(<SizeChart />);
+    expect(screen.getByText(`Measured flat, in ${sizeChart.unit}`)).toBeInTheDocument();
+  });
+
+  it("puts each figure under its own size", () => {
+    render(<SizeChart />);
+    const row = sizeChart.rows[0];
+    const tr = screen.getByRole("rowheader", { name: row.measurement }).closest("tr");
+    const figures = Array.from(tr!.querySelectorAll("td"), (cell) => cell.textContent);
+    expect(figures).toEqual(sizes.map((s) => String(row.bySize[s])));
+  });
+
+  it("names the blank corner cell for a screen reader", () => {
+    render(<SizeChart />);
+    expect(screen.getByRole("columnheader", { name: "Measurement" })).toBeInTheDocument();
   });
 });

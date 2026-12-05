@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CartView from "@/components/CartView";
 import { CartProvider, type CartItem } from "@/lib/cart";
+import { MAX_LINE_QTY } from "@/lib/api";
 import { money, notes, priceOf, shippingFlat } from "@/lib/config";
 import { products } from "@/lib/products";
 
@@ -57,8 +58,20 @@ describe("empty cart", () => {
     expect(screen.queryByRole("button", { name: "Place order" })).not.toBeInTheDocument();
   });
 
-  it("drops saved lines whose product no longer exists", () => {
+  // A saved line whose product has gone used to be dropped from the view while
+  // staying in storage, so the shopper saw an empty cart that the header still
+  // counted and nothing could clear it. The row is shown instead, named from
+  // its slug and removable; against the API the same line comes back as `gone`.
+  it("still shows a saved line whose product no longer exists", () => {
     setup([{ slug: "deleted-product", size: "M", qty: 2 }]);
+    expect(screen.queryByRole("heading", { name: "Your cart is empty." })).not.toBeInTheDocument();
+    expect(screen.getByText("Deleted Product")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+  });
+
+  it("empties once that line is removed", async () => {
+    const { user } = setup([{ slug: "deleted-product", size: "M", qty: 2 }]);
+    await user.click(screen.getByRole("button", { name: "Remove" }));
     expect(screen.getByRole("heading", { name: "Your cart is empty." })).toBeInTheDocument();
   });
 });
@@ -117,6 +130,20 @@ describe("changing quantities", () => {
     const { user } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
     await user.click(screen.getByLabelText("One fewer"));
     expect(screen.getByLabelText("Quantity")).toHaveTextContent("1");
+  });
+
+  // The API takes a quantity of 1-10 per line, so the controls stop there
+  // rather than letting the shopper build a cart that checkout would reject.
+  it("will not go above the most one order can carry", () => {
+    setup([{ slug: crane.slug, size: "M", qty: MAX_LINE_QTY }]);
+    expect(screen.getByLabelText("One more")).toBeDisabled();
+    expect(screen.getByLabelText("One fewer")).toBeEnabled();
+  });
+
+  it("stops the shopper reaching zero from the other end", () => {
+    setup([{ slug: crane.slug, size: "M", qty: 1 }]);
+    expect(screen.getByLabelText("One fewer")).toBeDisabled();
+    expect(screen.getByLabelText("One more")).toBeEnabled();
   });
 
   it("recalculates the line total", async () => {
@@ -187,15 +214,24 @@ describe("summary", () => {
     expect(summary().getByText(shippingFlat ? money(shippingFlat) : "Free")).toBeInTheDocument();
   });
 
-  it("leaves tax as a placeholder", () => {
-    const { summary } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    expect(summary().getByText("[TAX]")).toBeInTheDocument();
+  // The API is the only authority on what the customer is charged: it applies
+  // `taxRateBp` and returns the priced order. A figure worked out here would be
+  // about 8.5% short of the real one, so the cart names neither tax nor total.
+  it("leaves tax to the order response rather than estimating it", () => {
+    const { summaryValue } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
+    expect(summaryValue("Tax")).toBe("Calculated at checkout");
   });
 
-  it("shows a total that includes delivery", () => {
+  it("leaves the total to the order response too, since tax is part of it", () => {
     const { summaryValue } = setup([{ slug: crane.slug, size: "M", qty: 2 }]);
-    const total = 2 * priceOf(crane.slug) + shippingFlat;
-    expect(summaryValue("Total")).toBe(money(total));
+    expect(summaryValue("Total")).toBe("Calculated at checkout");
+  });
+
+  it("says where delivery and tax are confirmed, so the gap is explained", () => {
+    const { summary } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
+    expect(
+      summary().getByText(/Delivery and tax are confirmed when you place the order/),
+    ).toBeInTheDocument();
   });
 
   it("shows delivery as its own row rather than folding it into the subtotal", () => {
@@ -210,111 +246,26 @@ describe("summary", () => {
   });
 });
 
-describe("checkout form", () => {
-  it("asks for contact and delivery details", () => {
+// The checkout form and the order it places moved to /checkout with it:
+// tests/checkout-demo.test.tsx (the demo path) and tests/checkout.test.tsx
+// (the API-backed one). What the cart owes the shopper now is a way there.
+describe("going to checkout", () => {
+  it("offers a checkout link once there is something to buy", () => {
     setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    for (const label of [
-      "Email",
-      "First name",
-      "Last name",
-      "Address",
-      "City",
-      "Postcode",
-      "Country",
-    ]) {
-      expect(screen.getByLabelText(label), label).toBeRequired();
-    }
+    expect(screen.getByRole("link", { name: "Checkout" })).toHaveAttribute("href", "/checkout");
   });
 
-  it("offers autofill hints on every delivery field", () => {
+  it("places no order itself", () => {
     setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    const expected: Record<string, string> = {
-      Email: "email",
-      "First name": "given-name",
-      "Last name": "family-name",
-      Address: "street-address",
-      City: "address-level2",
-      Postcode: "postal-code",
-      Country: "country-name",
-    };
-    for (const [label, value] of Object.entries(expected)) {
-      expect(screen.getByLabelText(label), label).toHaveAttribute("autocomplete", value);
-    }
+    expect(screen.queryByRole("button", { name: "Place order" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
   });
 
-  it("numbers the three checkout steps", () => {
+  it("still lets the shopper keep browsing", () => {
     setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    for (const [n, title] of [
-      ["01", "Contact"],
-      ["02", "Delivery"],
-      ["03", "Payment"],
-    ]) {
-      expect(screen.getByText(n)).toBeInTheDocument();
-      expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
-    }
-  });
-
-  it("marks the payment section as a placeholder, collecting no card details", () => {
-    setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    expect(screen.getByText(/No card details are collected in this demo/)).toBeInTheDocument();
-    expect(screen.getByText(/\[PAYMENT PROVIDER FIELDS\]/)).toBeInTheDocument();
-  });
-
-  it("shows the delivery methods note", () => {
-    setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    expect(screen.getByText(notes.deliveryMethods)).toBeInTheDocument();
-  });
-});
-
-describe("placing the order", () => {
-  async function placeOrder(user: ReturnType<typeof userEvent.setup>) {
-    await user.type(screen.getByLabelText("Email"), "ada@example.com");
-    await user.type(screen.getByLabelText("First name"), "Ada");
-    await user.type(screen.getByLabelText("Last name"), "Lovelace");
-    await user.type(screen.getByLabelText("Address"), "1 Analytical Way");
-    await user.type(screen.getByLabelText("City"), "London");
-    await user.type(screen.getByLabelText("Postcode"), "W1 1AA");
-    await user.type(screen.getByLabelText("Country"), "UK");
-    await user.click(screen.getByRole("button", { name: "Place order" }));
-  }
-
-  it("confirms the order", async () => {
-    const { user } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    await placeOrder(user);
-    expect(screen.getByText("Order received")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Thank you." })).toBeInTheDocument();
-  });
-
-  it("says plainly that nothing was charged", async () => {
-    const { user } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    await placeOrder(user);
-    expect(screen.getByText(/nothing was charged/)).toBeInTheDocument();
-  });
-
-  it("empties the saved cart", async () => {
-    const { user } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    await placeOrder(user);
-    expect(JSON.parse(window.localStorage.getItem("luxCart")!)).toEqual([]);
-  });
-
-  it("scrolls back to the top", async () => {
-    const { user } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    await placeOrder(user);
-    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
-  });
-
-  it("offers a way back to the collection", async () => {
-    const { user } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    await placeOrder(user);
     expect(screen.getByRole("link", { name: "Keep browsing" })).toHaveAttribute(
       "href",
       "/#collection",
     );
-  });
-
-  it("shows the confirmation rather than the empty-cart message", async () => {
-    const { user } = setup([{ slug: crane.slug, size: "M", qty: 1 }]);
-    await placeOrder(user);
-    expect(screen.queryByRole("heading", { name: "Your cart is empty." })).not.toBeInTheDocument();
   });
 });

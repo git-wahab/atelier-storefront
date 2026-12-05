@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import Home from "@/app/page";
-import CartPage, { metadata as cartMetadata } from "@/app/cart/page";
-import HelpPage, { metadata as helpMetadata } from "@/app/help/page";
+import Home from "@/app/(shop)/page";
+import CartPage, { metadata as cartMetadata } from "@/app/(shop)/cart/page";
+import HelpPage, { metadata as helpMetadata } from "@/app/(shop)/help/page";
 import { CartProvider } from "@/lib/cart";
 import { contact, money, priceOf } from "@/lib/config";
 import { faqs } from "@/lib/faq";
@@ -13,29 +13,23 @@ const [crane, bloom] = products;
 beforeEach(() => window.localStorage.clear());
 
 describe("homepage", () => {
-  beforeEach(() => {
-    render(<CartProvider>{Home()}</CartProvider>);
+  beforeEach(async () => {
+    render(<CartProvider>{await Home()}</CartProvider>);
   });
 
-  it("leads with the headline", () => {
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "The design is the garment.",
-    );
+  it("has a single page heading for assistive technology", () => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Embroidered Hoodies");
   });
 
-  it("offers the two hero calls to action", () => {
+  it("offers the hero call to action", () => {
     expect(screen.getByRole("link", { name: "Shop the collection" })).toHaveAttribute(
       "href",
-      "#collection",
-    );
-    expect(screen.getByRole("link", { name: "See the artwork" })).toHaveAttribute(
-      "href",
-      "#artwork",
+      "/#collection",
     );
   });
 
   it("anchors every section the navigation points at", () => {
-    for (const id of ["collection", "artwork", "craft", "questions"]) {
+    for (const id of ["collection", "craft", "questions"]) {
       expect(document.getElementById(id), id).not.toBeNull();
     }
   });
@@ -63,27 +57,13 @@ describe("homepage", () => {
     }
   });
 
-  it("compares the two designs row by row", () => {
-    const rows: [string, string, string][] = [
-      ["Fleece", crane.fleece, bloom.fleece],
-      ["Thread", crane.threads, bloom.threads],
-      ["Price", money(priceOf(crane.slug)), money(priceOf(bloom.slug))],
-    ];
-    for (const [label, a, b] of rows) {
-      const cell = screen.getByText(label);
-      const row = cell.closest("tr") ?? cell.parentElement!;
-      expect(within(row as HTMLElement).getAllByText(a).length, label).toBeGreaterThan(0);
-      expect(within(row as HTMLElement).getAllByText(b).length, label).toBeGreaterThan(0);
-    }
-  });
-
   it("shows a short selection of the FAQ, not the whole list", () => {
     for (const f of faqs.slice(0, 4)) {
-      expect(screen.getByRole("button", { name: new RegExp(f.q.replace("?", "\\?")) })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: new RegExp(f.question.replace("?", "\\?")) })).toBeInTheDocument();
     }
     const last = faqs[faqs.length - 1];
     expect(
-      screen.queryByRole("button", { name: new RegExp(last.q.replace("?", "\\?")) }),
+      screen.queryByRole("button", { name: new RegExp(last.question.replace("?", "\\?")) }),
     ).not.toBeInTheDocument();
   });
 
@@ -122,13 +102,18 @@ describe("cart page", () => {
       JSON.stringify([{ slug: crane.slug, size: "M", qty: 1 }]),
     );
     render(<CartProvider>{CartPage()}</CartProvider>);
-    expect(screen.getByRole("button", { name: "Place order" })).toBeInTheDocument();
+    expect(screen.getByText(crane.name)).toBeInTheDocument();
+    // The order is placed on /checkout now, so the cart's job is to get there.
+    expect(screen.getByRole("link", { name: "Checkout" })).toHaveAttribute(
+      "href",
+      "/checkout",
+    );
   });
 });
 
 describe("help page", () => {
-  beforeEach(() => {
-    render(HelpPage());
+  beforeEach(async () => {
+    render(await HelpPage());
   });
 
   it("titles the tab", () => {
@@ -147,7 +132,7 @@ describe("help page", () => {
   it("shows the whole FAQ", () => {
     for (const f of faqs) {
       expect(
-        screen.getByRole("button", { name: new RegExp(f.q.replace("?", "\\?")) }),
+        screen.getByRole("button", { name: new RegExp(f.question.replace("?", "\\?")) }),
       ).toBeInTheDocument();
     }
   });
