@@ -1,3 +1,4 @@
+import { products } from "@/lib/products";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -150,7 +151,7 @@ async function setup(data: CartReconcile = RECONCILE, items: CartItem[] = CART) 
   const user = userEvent.setup();
   const view = render(
     <CartProvider>
-      <CartView />
+      <CartView products={products} />
     </CartProvider>,
   );
   // The totals only appear once the call has come back.
@@ -319,7 +320,7 @@ describe("when the call fails", () => {
     vi.mocked(reconcileCart).mockRejectedValue(new Error("offline"));
     render(
       <CartProvider>
-        <CartView />
+        <CartView products={products} />
       </CartProvider>,
     );
     await waitFor(() =>
@@ -337,7 +338,7 @@ describe("when the call fails", () => {
     vi.mocked(reconcileCart).mockRejectedValue(new Error("offline"));
     render(
       <CartProvider>
-        <CartView />
+        <CartView products={products} />
       </CartProvider>,
     );
     await waitFor(() => expect(screen.getByRole("status")).toBeInTheDocument());
