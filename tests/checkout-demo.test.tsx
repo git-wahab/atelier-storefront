@@ -96,8 +96,9 @@ describe("checkout form", () => {
   // one being built.
   it("says plainly that nothing is charged at this step", () => {
     setup();
-    expect(screen.getByText(/Nothing is charged here/)).toBeInTheDocument();
-    expect(screen.getByText(/payment instructions with your order number/)).toBeInTheDocument();
+    expect(screen.getByText("Cash on delivery")).toBeInTheDocument();
+    expect(screen.getByText(/Nothing is charged online/)).toBeInTheDocument();
+    expect(screen.queryByText(/bank transfer/i)).toBeNull();
   });
 
   it("offers the optional fields the API accepts", () => {
