@@ -1,14 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, type PointerEvent } from "react";
+import { useEffect, useState } from "react";
 import type { Img } from "@/lib/products";
-
-/** How far the main image is magnified under the cursor. */
-const ZOOM = 2.2;
-/** Share of the width on the left and on the right where the image does not
- * zoom, so the arrows and the edges of the photo can be reached calmly. */
-const EDGE = 0.125;
 
 /** Chevron pointing left; turned around for "next". */
 function Chevron({ flip = false }: { flip?: boolean }) {
@@ -31,14 +25,10 @@ const arrow =
 
 /**
  * Large image with a row of thumbnails that swap it. Arrows on the large
- * image step through the gallery, and a mouse over it magnifies the spot
- * under the cursor.
+ * image step through the gallery.
  */
 export default function ProductGallery({ images }: { images: Img[] }) {
   const [sel, setSel] = useState(0);
-  // Where the cursor sits over the large image, in percent; null when it is
-  // not over it, or not a mouse.
-  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
@@ -57,31 +47,14 @@ export default function ProductGallery({ images }: { images: Img[] }) {
 
   const many = images.length > 1;
   const step = (by: number) => {
-    setZoom(null);
     setSel((i) => (i + by + images.length) % images.length);
-  };
-
-  const follow = (e: PointerEvent<HTMLDivElement>) => {
-    // Touch and pen get no zoom: there is no hover to end it.
-    if (e.pointerType !== "mouse") return;
-    // Over an arrow the image stays still, so the next one does not open zoomed.
-    if ((e.target as HTMLElement).closest("button")) return setZoom(null);
-    const r = e.currentTarget.getBoundingClientRect();
-    const fx = (e.clientX - r.left) / r.width;
-    if (fx < EDGE || fx > 1 - EDGE) return setZoom(null);
-    setZoom({
-      x: Math.min(100, Math.max(0, fx * 100)),
-      y: Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100)),
-    });
   };
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div
-        className={`frame max-w-full ${zoom ? "cursor-zoom-in" : ""}`}
+        className="frame max-w-full"
         style={{ aspectRatio: "4/5" }}
-        onPointerMove={follow}
-        onPointerLeave={() => setZoom(null)}
         onKeyDown={(e) => {
           if (!many) return;
           if (e.key === "ArrowLeft") step(-1);
@@ -106,11 +79,7 @@ export default function ProductGallery({ images }: { images: Img[] }) {
               style={{
                 objectPosition: "50% 25%",
                 opacity: on ? 1 : 0,
-                transformOrigin: on && zoom ? `${zoom.x}% ${zoom.y}%` : undefined,
-                transform: on && zoom ? `scale(${ZOOM})` : undefined,
-                transition: reduceMotion
-                  ? "none"
-                  : "opacity 0.3s ease, transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1)",
+                transition: reduceMotion ? "none" : "opacity 0.3s ease",
               }}
             />
           );

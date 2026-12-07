@@ -338,11 +338,10 @@ export default function CheckoutView() {
               <h2 id="sc-payment" className="text-[17px] font-medium text-[--sc-text]">Payment</h2>
               <div className="rounded-[--sc-radius] border border-[--sc-border]">
                 <div className="border-b border-[--sc-border] bg-[--sc-panel] p-4 font-medium text-[--sc-text]">
-                  Bank transfer
+                  Cash on delivery
                 </div>
                 <p className="p-4 text-[--sc-muted]">
-                  Nothing is charged here. We email payment instructions with your order number,
-                  and make your hoodie once the payment lands.
+                  Nothing is charged online. You pay in cash when your order is delivered.
                 </p>
               </div>
             </section>

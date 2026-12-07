@@ -6,7 +6,7 @@ import { useCart } from "@/lib/cart";
 import { nameFromSlug, rowsFrom, type Row } from "@/lib/cart-rows";
 import { moneyMinor, shippingFlat } from "@/lib/config";
 import { useShopCopy } from "@/lib/shop-copy-context";
-import { products } from "@/lib/products";
+import type { ProductCard } from "@/lib/api-types";
 import { useReconcile } from "@/lib/use-reconcile";
 import Photo from "./Photo";
 import SummaryRow from "./SummaryRow";
@@ -21,7 +21,7 @@ const PENDING = "Calculated at checkout";
  * for `/checkout`, and this page's job is to send them there with a cart the
  * order endpoint will accept.
  */
-export default function CartView() {
+export default function CartView({ products }: { products: ProductCard[] }) {
   const { notes } = useShopCopy();
   const { items, ready, setQty, remove } = useCart();
   const reconcile = useReconcile(items);

@@ -1,4 +1,4 @@
-/** A caption above a serif heading whose second half is set in bronze italic. */
+/** A caption above a serif heading whose second half is an `em`, styled like the first. */
 export default function Heading({
   cap,
   lead,

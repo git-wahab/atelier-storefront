@@ -30,9 +30,8 @@
     text-wrap: balance;
   }
   .display em {
-    /* Cormorant Garamond carries a true italic, so the accent is the italic cut
-       and bronze together. */
-    @apply italic text-bronze;
+    /* Headings are set in one tone and one style: the tail reads like the lead. */
+    @apply not-italic text-inherit;
   }
   .cap {
     @apply text-[11px] font-medium uppercase tracking-cap text-muted;

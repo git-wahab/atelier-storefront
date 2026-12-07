@@ -18,7 +18,7 @@ function setup(items: CartItem[] = []) {
   const user = userEvent.setup();
   const view = render(
     <CartProvider>
-      <CartView />
+      <CartView products={products} />
     </CartProvider>,
   );
   const summary = () => within(screen.getByText("Summary").parentElement!);

@@ -22,7 +22,7 @@ function setup(qty = 2) {
   );
   render(
     <CartProvider>
-      <CartView />
+      <CartView products={products} />
     </CartProvider>,
   );
   const summary = within(screen.getByText("Summary").parentElement!);
