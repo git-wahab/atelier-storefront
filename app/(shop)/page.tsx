@@ -23,10 +23,10 @@ const craft = [
 ];
 
 const details = [
-  { src: "/images/crane-detail.jpg", alt: "Blossom embroidery on the crane hoodie shoulder", cap: "Blossom · Crane", ratio: "1/1", pos: "50% 50%" },
-  { src: "/images/bloom-sleeve-right.jpg", alt: "Lavender sleeve on the Midnight Bloom hoodie", cap: "Lavender sleeve · Bloom", ratio: "3/4", pos: "50% 20%" },
-  { src: "/images/crane-sleeve-right.jpg", alt: "Crane on the right sleeve", cap: "Crane in flight · Crane", ratio: "3/4", pos: "50% 40%" },
-  { src: "/images/bloom-detail.jpg", alt: "Lavender buds on the Midnight Bloom shoulder", cap: "Buds · Bloom", ratio: "1/1", pos: "50% 50%" },
+  { src: "/images/crane-sleeve-blossom.jpg", alt: "Peach blossom and branch embroidery running down the crane hoodie sleeve to the cuff", cap: "Blossom branch · Crane", ratio: "4/5", pos: "50% 50%" },
+  { src: "/images/bloom-sleeve-lavender.jpg", alt: "Lavender sprigs embroidered on the shoulder and sleeve of the black Midnight Bloom hoodie", cap: "Lavender sleeve · Bloom", ratio: "4/5", pos: "50% 50%" },
+  { src: "/images/crane-sleeve-flight.jpg", alt: "Blue crane with wings raised among peach blossoms, embroidered on the crane hoodie sleeve", cap: "Crane in flight · Crane", ratio: "4/5", pos: "50% 50%" },
+  { src: "/images/bloom-sleeve-buds.jpg", alt: "Lavender sprigs embroidered down the sleeve of the black Midnight Bloom hoodie to the cuff", cap: "Buds · Bloom", ratio: "4/5", pos: "50% 50%" },
 ];
 
 export default async function Home() {
@@ -135,7 +135,7 @@ export default async function Home() {
           <div className="flex max-w-[560px] flex-[1_1_360px] flex-col gap-[18px]">
             <span className="cap text-dark-dim">Letter</span>
             <h2 className="h-side text-bone">
-              Hear about the <em className="!text-dark-accent">next design.</em>
+              Hear about the <em>next design.</em>
             </h2>
             <p className="m-0 max-w-[440px] text-base leading-[1.7] text-dark-soft">One note when a new design is ready. [NEWSLETTER FREQUENCY]</p>
           </div>

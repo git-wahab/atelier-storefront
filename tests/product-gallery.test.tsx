@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import ProductGallery from "@/components/ProductGallery";
 import { products, type Img } from "@/lib/products";
 
@@ -144,55 +144,14 @@ describe("arrows on the main image", () => {
   });
 });
 
-describe("zoom under the cursor", () => {
-  // jsdom has no PointerEvent, so `pointerType` would be dropped.
-  beforeAll(() => {
-    if (!("PointerEvent" in window)) {
-      class PointerEventShim extends MouseEvent {
-        pointerType: string;
-        constructor(type: string, init: PointerEventInit = {}) {
-          super(type, init);
-          this.pointerType = init.pointerType ?? "";
-        }
-      }
-      (window as unknown as { PointerEvent: unknown }).PointerEvent = PointerEventShim;
-    }
-  });
-
-  const frameOf = () => screen.getByAltText(images[0].alt).parentElement as HTMLElement;
-  const rect = { left: 0, top: 0, width: 400, height: 500, right: 400, bottom: 500, x: 0, y: 0, toJSON() {} };
-
-  it("magnifies around the cursor and lets go when it leaves", () => {
+describe("no zoom under the cursor", () => {
+  it("leaves the image unmagnified and the cursor plain while a mouse moves over it", () => {
     render(<ProductGallery images={images} />);
-    const frame = frameOf();
-    frame.getBoundingClientRect = () => rect as DOMRect;
-    fireEvent.pointerMove(frame, { pointerType: "mouse", clientX: 100, clientY: 250 });
     const img = screen.getByAltText(images[0].alt);
-    expect(img.style.transform).toMatch(/^scale\(/);
-    expect(img.style.transformOrigin).toBe("25% 50%");
-    fireEvent.pointerLeave(frame);
-    expect(img.style.transform).toBe("");
-  });
-
-  it("does not zoom in the band along the left and right edges", () => {
-    render(<ProductGallery images={images} />);
-    const frame = frameOf();
-    frame.getBoundingClientRect = () => rect as DOMRect;
-    const img = screen.getByAltText(images[0].alt);
+    const frame = img.parentElement as HTMLElement;
     fireEvent.pointerMove(frame, { pointerType: "mouse", clientX: 200, clientY: 250 });
-    expect(img.style.transform).toMatch(/^scale\(/);
-    fireEvent.pointerMove(frame, { pointerType: "mouse", clientX: 20, clientY: 250 });
     expect(img.style.transform).toBe("");
-    fireEvent.pointerMove(frame, { pointerType: "mouse", clientX: 385, clientY: 250 });
-    expect(img.style.transform).toBe("");
-  });
-
-  it("does not zoom for touch", () => {
-    render(<ProductGallery images={images} />);
-    const frame = frameOf();
-    frame.getBoundingClientRect = () => rect as DOMRect;
-    fireEvent.pointerMove(frame, { pointerType: "touch", clientX: 100, clientY: 250 });
-    expect(screen.getByAltText(images[0].alt).style.transform).toBe("");
+    expect(frame.className).not.toContain("cursor-zoom-in");
   });
 });
 

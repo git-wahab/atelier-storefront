@@ -86,22 +86,22 @@ describe("cart page", () => {
     expect(cartMetadata.title).toBe("Cart · Embroidered Hoodies");
   });
 
-  it("leads with its own headline", () => {
-    render(<CartProvider>{CartPage()}</CartProvider>);
+  it("leads with its own headline", async () => {
+    render(<CartProvider>{await CartPage()}</CartProvider>);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Almost yours.");
   });
 
-  it("renders the cart itself", () => {
-    render(<CartProvider>{CartPage()}</CartProvider>);
+  it("renders the cart itself", async () => {
+    render(<CartProvider>{await CartPage()}</CartProvider>);
     expect(screen.getByRole("heading", { name: "Your cart is empty." })).toBeInTheDocument();
   });
 
-  it("shows saved lines when there are some", () => {
+  it("shows saved lines when there are some", async () => {
     window.localStorage.setItem(
       "luxCart",
       JSON.stringify([{ slug: crane.slug, size: "M", qty: 1 }]),
     );
-    render(<CartProvider>{CartPage()}</CartProvider>);
+    render(<CartProvider>{await CartPage()}</CartProvider>);
     expect(screen.getByText(crane.name)).toBeInTheDocument();
     // The order is placed on /checkout now, so the cart's job is to get there.
     expect(screen.getByRole("link", { name: "Checkout" })).toHaveAttribute(
@@ -120,7 +120,7 @@ describe("help page", () => {
     expect(helpMetadata.title).toBe("Help and Contact · Embroidered Hoodies");
   });
 
-  it("leads with its own headline", () => {
+  it("leads with its own headline", async () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("How can we help?");
   });
 
