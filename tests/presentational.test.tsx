@@ -81,7 +81,7 @@ describe("Heading", () => {
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
   });
 
-  it("sets the tail in an em so it picks up the bronze italic", () => {
+  it("sets the tail in an em so it can be styled apart", () => {
     const { container } = render(<Heading lead="Two cranes," tail="mirrored." />);
     expect(container.querySelector("em")).toHaveTextContent("mirrored.");
   });
