@@ -127,8 +127,8 @@ export default function CheckoutView() {
         <span className="text-[13px] text-[--sc-muted]">Order received</span>
         <h2 className="text-[22px] font-medium text-[--sc-text]">Thank you.</h2>
         <p className="text-[--sc-muted]">
-          This is a demo checkout, so nothing was charged. In the live shop a confirmation would
-          go to your email. [ORDER CONFIRMATION COPY]
+          This was a demo order, so nothing was charged. In live checkout, you receive an email link
+          to confirm your order and pay in cash on delivery.
         </p>
         <div>
           <Link href="/#collection">Keep browsing</Link>
@@ -294,9 +294,8 @@ export default function CheckoutView() {
                   errors={formErrors.city}
                 />
                 <FloatingField
-                  label="Postcode"
+                  label="Postcode (optional)"
                   name="postcode"
-                  required
                   autoComplete="postal-code"
                   maxLength={ORDER_LIMITS.postcode}
                   errors={formErrors.postcode}

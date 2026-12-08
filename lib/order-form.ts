@@ -41,6 +41,7 @@ export function buildOrder(
   discountCode: string | null,
 ): CreateOrderRequest {
   const address2 = text(form, "address2");
+  const postcode = text(form, "postcode");
   const phone = text(form, "phone");
   const customerNote = text(form, "customerNote");
 
@@ -51,9 +52,9 @@ export function buildOrder(
     lastName: text(form, "lastName"),
     address1: text(form, "address1"),
     city: text(form, "city"),
-    postcode: text(form, "postcode"),
     country: text(form, "country"),
     ...(address2 ? { address2 } : {}),
+    ...(postcode ? { postcode } : {}),
     ...(phone ? { phone } : {}),
     ...(customerNote ? { customerNote } : {}),
     ...(discountCode ? { discountCode } : {}),
@@ -73,7 +74,6 @@ export function validate(order: CreateOrderRequest): Record<string, string[]> | 
     ["lastName", order.lastName, "Last name"],
     ["address1", order.address1, "Address"],
     ["city", order.city, "City"],
-    ["postcode", order.postcode, "Postcode"],
     ["country", order.country, "Country"],
   ];
 

@@ -137,7 +137,7 @@ export default async function Home() {
             <h2 className="h-side text-bone">
               Hear about the <em>next design.</em>
             </h2>
-            <p className="m-0 max-w-[440px] text-base leading-[1.7] text-dark-soft">One note when a new design is ready. [NEWSLETTER FREQUENCY]</p>
+            <p className="m-0 max-w-[440px] text-base leading-[1.7] text-dark-soft">Get a note about new designs once a week.</p>
           </div>
           <div className="max-w-[520px] flex-[1_1_380px]">
             <Newsletter />

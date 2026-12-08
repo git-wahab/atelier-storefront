@@ -164,7 +164,7 @@ const request: CreateOrderRequest = {
 /** The documented 201 body. */
 const order: Order = {
   orderNumber: "AT-62AFSB",
-  status: "awaiting_payment",
+  status: "awaiting_confirmation",
   email: "rowan.vale@example.com",
   subtotal: 24000,
   discount: 2400,
@@ -184,8 +184,9 @@ const order: Order = {
       lineTotal: 12000,
     },
   ],
-  paymentInstructions: "Transfer the total using your order number as the reference.",
+  paymentInstructions: "Pay in cash when your order is delivered.",
   shippedAt: null,
+  deliveredAt: null,
   trackingCarrier: null,
   trackingNumber: null,
   createdAt: "2026-11-23T15:21:02Z",
@@ -215,7 +216,7 @@ describe("createOrder", () => {
   });
 
   it("rejects a 201 that is not shaped like an order", async () => {
-    mockFetch({ data: { status: "awaiting_payment" } }, 201);
+    mockFetch({ data: { status: "awaiting_confirmation" } }, 201);
     await expect(createOrder(request)).rejects.toBeInstanceOf(ApiError);
   });
 
