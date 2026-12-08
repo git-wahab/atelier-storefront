@@ -51,7 +51,7 @@ export default async function Home() {
         <div className="relative">
           <Photo
             className="plate-in"
-            src="/images/hero-collection.jpg"
+            src="/images/hero-collection.png"
             alt="Four models in black and ivory hoodies with embroidered crane and lavender sleeves, seated and standing on concrete steps"
             ratio="16/9"
             position="50% 50%"
