@@ -38,11 +38,11 @@ describe("checkout form", () => {
       "Last name",
       "Address",
       "City",
-      "Postcode",
       "Country",
     ]) {
       expect(screen.getByLabelText(label), label).toBeRequired();
     }
+    expect(screen.getByLabelText("Postcode (optional)")).not.toBeRequired();
   });
 
   it("offers autofill hints on every delivery field", () => {
@@ -56,7 +56,7 @@ describe("checkout form", () => {
       Address: "address-line1",
       "Address line 2": "address-line2",
       City: "address-level2",
-      Postcode: "postal-code",
+      "Postcode (optional)": "postal-code",
       Country: "country-name",
     };
     for (const [label, value] of Object.entries(expected)) {
@@ -90,10 +90,6 @@ describe("checkout form", () => {
     expect(email).toHaveAccessibleName("Email");
   });
 
-  // There is no online payment in this API by design: an order is created
-  // `awaiting_payment` and its `paymentInstructions` say how to pay. A "connect
-  // your provider here" placeholder would describe a checkout that is not the
-  // one being built.
   it("says plainly that nothing is charged at this step", () => {
     setup();
     expect(screen.getByText("Cash on delivery")).toBeInTheDocument();
@@ -148,7 +144,6 @@ describe("placing the order", () => {
     await user.type(screen.getByLabelText("Last name"), "Lovelace");
     await user.type(screen.getByLabelText("Address"), "1 Analytical Way");
     await user.type(screen.getByLabelText("City"), "London");
-    await user.type(screen.getByLabelText("Postcode"), "W1 1AA");
     await user.type(screen.getByLabelText("Country"), "UK");
     await user.click(screen.getByRole("button", { name: "Place order" }));
   }
