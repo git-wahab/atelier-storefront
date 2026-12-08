@@ -4,9 +4,12 @@ import { moneyMinor } from "@/lib/config";
 import SummaryRow from "./SummaryRow";
 
 const STATUS: Record<OrderStatus, string> = {
-  awaiting_payment: "Awaiting payment",
-  paid: "Paid",
+  awaiting_confirmation: "Awaiting Confirmation",
+  ready_to_delivery: "Ready to Delivery",
+  awaiting_payment: "Awaiting Confirmation",
+  paid: "Ready to Delivery",
   shipped: "Shipped",
+  delivered: "Delivered",
   cancelled: "Cancelled",
   refunded: "Refunded",
 };
@@ -37,8 +40,7 @@ export default function OrderConfirmation({
         <span className="cap">Order received</span>
         <h2 className="h-side">Thank you.</h2>
         <p className="copy">
-          We have emailed a confirmation to {order.email}. Keep your order number: it is how
-          you refer to this order, and how we match your payment to it.
+          Check {order.email} for the link to confirm your order. Keep your order number for reference.
         </p>
 
         <dl className="flex flex-wrap gap-x-12 gap-y-4 border-y border-line py-6">
@@ -57,14 +59,9 @@ export default function OrderConfirmation({
         </dl>
       </div>
 
-      {/*
-        There is no online payment yet, so this is the only thing telling the
-        customer how to pay. A thank-you page without it reads as a broken
-        checkout.
-      */}
       <section className="flex max-w-[640px] flex-col gap-4 border border-ink/40 p-7">
-        <h3 className="cap text-ink">How to pay</h3>
-        <p className="copy text-[15px]">{order.paymentInstructions}</p>
+        <h3 className="cap text-ink">Cash on delivery</h3>
+        <p className="copy text-[15px]">Pay in cash when your order is delivered.</p>
       </section>
 
       {discountLapsed && (
@@ -94,7 +91,7 @@ export default function OrderConfirmation({
         </section>
 
         <aside className="flex min-w-0 max-w-[400px] flex-[1_1_300px] flex-col gap-5 border border-line bg-paper p-8">
-          <span className="cap text-ink">Total paid</span>
+          <span className="cap text-ink">Amount due on delivery</span>
           <SummaryRow label="Subtotal" value={moneyMinor(order.subtotal, order.currency)} />
           {order.discount > 0 && (
             <SummaryRow

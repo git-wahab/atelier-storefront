@@ -160,9 +160,12 @@ export type Settings = {
 export type CartLine = { slug: string; size: string; qty: number };
 
 export type OrderStatus =
+  | "awaiting_confirmation"
+  | "ready_to_delivery"
   | "awaiting_payment"
   | "paid"
   | "shipped"
+  | "delivered"
   | "cancelled"
   | "refunded";
 
@@ -198,6 +201,7 @@ export type Order = {
   items: OrderItem[];
   paymentInstructions: string;
   shippedAt: string | null;
+  deliveredAt: string | null;
   trackingCarrier: string | null;
   trackingNumber: string | null;
   createdAt: string;
@@ -212,7 +216,7 @@ export type CreateOrderRequest = {
   address1: string;
   address2?: string;
   city: string;
-  postcode: string;
+  postcode?: string;
   /** Free text up to 80 characters, e.g. "United Kingdom" — not an ISO code. */
   country: string;
   phone?: string;

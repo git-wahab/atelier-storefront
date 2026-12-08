@@ -60,7 +60,7 @@ function reconciled(discountCode: string | null = null): CartReconcile {
 
 const ORDER: Order = {
   orderNumber: "AT-62AFSB",
-  status: "awaiting_payment",
+  status: "awaiting_confirmation",
   email: "ada@example.com",
   subtotal: 24000,
   discount: 0,
@@ -81,8 +81,9 @@ const ORDER: Order = {
     },
   ],
   paymentInstructions:
-    "Transfer the total to Atelier, sort code 00-00-00, using your order number as the reference.",
+    "Pay in cash when your order is delivered.",
   shippedAt: null,
+  deliveredAt: null,
   trackingCarrier: null,
   trackingNumber: null,
   createdAt: "2026-11-23T15:21:02Z",
@@ -94,7 +95,7 @@ const DETAILS: Record<string, string> = {
   "Last name": "Lovelace",
   Address: "1 Analytical Way",
   City: "London",
-  Postcode: "W1 1AA",
+  "Postcode (optional)": "W1 1AA",
   Country: "United Kingdom",
 };
 
@@ -176,12 +177,14 @@ describe("what gets sent", () => {
   });
 
   it("leaves the optional fields out rather than sending empty strings", async () => {
-    const { fill, place } = await setup();
+    const { user, fill, place } = await setup();
     await fill();
+    await user.clear(screen.getByLabelText("Postcode (optional)"));
     await place();
     await waitFor(() => expect(createOrder).toHaveBeenCalled());
     const sent = sentOrder();
     expect(sent).not.toHaveProperty("address2");
+    expect(sent).not.toHaveProperty("postcode");
     expect(sent).not.toHaveProperty("phone");
     expect(sent).not.toHaveProperty("customerNote");
   });
@@ -218,7 +221,7 @@ describe("the form's own checks", () => {
     await place();
     expect(createOrder).not.toHaveBeenCalled();
     expect(screen.getByText("Email is required.")).toBeInTheDocument();
-    expect(screen.getByText("Postcode is required.")).toBeInTheDocument();
+    expect(screen.getByText("City is required.")).toBeInTheDocument();
   });
 
   it("catches an email that cannot be one", async () => {
@@ -232,7 +235,7 @@ describe("the form's own checks", () => {
   it("limits each field to the length the API accepts", async () => {
     await setup();
     expect(screen.getByLabelText("Email")).toHaveAttribute("maxlength", "190");
-    expect(screen.getByLabelText("Postcode")).toHaveAttribute("maxlength", "32");
+    expect(screen.getByLabelText("Postcode (optional)")).toHaveAttribute("maxlength", "32");
     expect(screen.getByLabelText("Order notes")).toHaveAttribute("maxlength", "1000");
   });
 
@@ -252,20 +255,20 @@ describe("a placed order", () => {
     return view;
   }
 
-  it("shows the order number, which is the payment reference", async () => {
+  it("shows the order number, for future reference", async () => {
     await place();
     expect(screen.getByText("AT-62AFSB")).toBeInTheDocument();
   });
 
-  it("says the order is awaiting payment", async () => {
+  it("says the order is awaiting confirmation", async () => {
     await place();
-    expect(screen.getByText("Awaiting payment")).toBeInTheDocument();
+    expect(screen.getByText("Awaiting Confirmation")).toBeInTheDocument();
   });
 
   it("says how to pay, since nothing was charged online", async () => {
     await place();
     expect(screen.getByText(ORDER.paymentInstructions)).toBeInTheDocument();
-    expect(screen.getByText("How to pay")).toBeInTheDocument();
+    expect(screen.getByText("Cash on delivery")).toBeInTheDocument();
   });
 
   it("names the address it is being delivered to, which the response does not carry", async () => {
