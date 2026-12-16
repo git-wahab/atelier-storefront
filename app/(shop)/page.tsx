@@ -64,6 +64,9 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* COLLECTION */}
+      <CollectionSection products={cards.map((c, i) => ({ ...c, pair: pairs[i] }))} />
+
       {/* FACTS */}
       <section className="gut pb-[clamp(72px,9vw,140px)]">
         <FactsStrip
@@ -75,9 +78,6 @@ export default async function Home() {
           ]}
         />
       </section>
-
-      {/* COLLECTION */}
-      <CollectionSection products={cards.map((c, i) => ({ ...c, pair: pairs[i] }))} />
 
       {/* ARTWORK — kept in components/home/ArtworkSection.tsx, not shown here */}
 
